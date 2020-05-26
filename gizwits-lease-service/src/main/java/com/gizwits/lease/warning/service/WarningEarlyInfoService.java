@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.plugins.Page;
 import com.baomidou.mybatisplus.service.IService;
 import com.gizwits.boot.dto.Pageable;
 import com.gizwits.lease.common.aliyun.AliyunPhoneCallNoticeResponse;
+import com.gizwits.lease.order.entity.OrderBase;
 import com.gizwits.lease.warning.dto.WarningEarlyBatteryMsgdto;
 import com.gizwits.lease.warning.dto.WarningEarlyInfoLevelDto;
 import com.gizwits.lease.warning.dto.WarningEarlyInfoListDto;
@@ -72,7 +73,10 @@ public interface WarningEarlyInfoService extends IService<WarningEarlyInfo> {
 
     String sendToMobile(String inFormUserMobile, WarningEarlyInfo earlyInfo);
 
-    String sendToDingTalk(WarningEarlyInfo earlyInfo, WarningEarlyConfig earlyConfig);
+    WarningEarlyInfo getCabinetResponsible(WarningEarlyBatteryMsgdto batteryMsgdto, OrderBase usingOrder, WarningEarlyInfo warningEarlyInfo);
+
+
+    String sendToDingTalk(WarningEarlyInfo earlyInfo, WarningEarlyConfig earlyConfig, String parameter);
 
 
 
