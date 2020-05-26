@@ -314,7 +314,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                             if (form.equals("1")) {
                                 msgResult += sendToMobile(warningEarlyConfig.getInformUserMobile(), earlyInfo);
                             } else if (form.equals("2")) {
-                                msgResult += sendToDingTalk(earlyInfo, warningEarlyConfig);
+                                msgResult += sendToDingTalk(earlyInfo, warningEarlyConfig, batteryMsgdto.getParameter());
                             }
                         }
                     }
@@ -379,7 +379,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
             return;
         }
         warningEarlyConfigCache = gson.fromJson(cacheConfig, WarningEarlyConfig.class);
-        if (PackVoltage >= 53900 && bat_temp > warningEarlyConfigCache.getNumber()) {
+        if (bat_temp > warningEarlyConfigCache.getNumber()) {
             WarningEarlyBatteryGizwitsInfo gizwitsInfo = new WarningEarlyBatteryGizwitsInfo();
             gizwitsInfo.setCtime(new Date());
             gizwitsInfo.setBatterySoh(battery_soh);
@@ -412,100 +412,102 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                 return;
             }
             //redisService.lock(WarningEarlyBatteryGizwitsInfo.class, batteryMsgdto.getParameter() + "_" + batteryMsgdto.getSn(), () -> {
-                try {
-                    List<Integer> msgList = new ArrayList<>();
-                    msgList.add(WarningMsgStatusEnums.PROCESSING_WAIT.getCode());
-                    msgList.add(WarningMsgStatusEnums.PROCESSING_IN.getCode());
-                    WarningEarlyInfo warningEarlyInfo = findWarningToDevice(batteryMsgdto.getSn(), batteryMsgdto.getParameter(), msgList);
-                    if (!CommonUtil.isNullOrEmpty(warningEarlyInfo)) {
-                        log.warn("该设备{}已经有预警：{}，当前：{}", warningEarlyInfo.getSn(), warningEarlyInfo.getWarningName(), WarningMsgStatusEnums.get(warningEarlyInfo.getMsgStatus()).getDesc());
-                        warningEarlyInfo.setUtime(batteryMsgdto.getCtime());
-                        //warningEarlyInfo.setReportNumber(batteryMsgdto.getReportNumber());
-                        updateById(warningEarlyInfo);
-                        return ;
-                    }
-                    WarningEarlyInfo earlyInfo = new WarningEarlyInfo();
-                    //2.匹配预警名称
-                    EntityWrapper<WarningEarlyConfig> warningEarlyConfigEntityWrapper = new EntityWrapper<>();
-                    warningEarlyConfigEntityWrapper.eq("parameter", batteryMsgdto.getParameter()).orderBy("number", false);
-                    List<WarningEarlyConfig> warningEarlyConfigList = warningEarlyConfigService.selectList(warningEarlyConfigEntityWrapper);
-                    WarningEarlyConfig warningEarlyConfig = null;
-                    for (WarningEarlyConfig config : warningEarlyConfigList) {
-                        if (config.isReq()) {//true 为 大于
-                            if (config.getNumber() <= batteryMsgdto.getReportNumber()) {
-                                warningEarlyConfig = config;
-                                break;
-                            }
-                        } else {
-                            if (config.getNumber() >= batteryMsgdto.getReportNumber()) {
-                                warningEarlyConfig = config;
-                                break;
-                            }
-                        }
-
-                    }
-                    if (!CommonUtil.isNullOrEmpty(warningEarlyConfig)) {
-                        earlyInfo.setWarningName(warningEarlyConfig.getWarningName());//预警名称
-                        earlyInfo.setWarningId(warningEarlyConfig.getId());//预警ID
-                        earlyInfo.setCtime(batteryMsgdto.getCtime());//预警上报的时间，以记录时间为准
-                        earlyInfo.setUtime(new Date());
-                        earlyInfo.setParameter(warningEarlyConfig.getParameter());//参数名称
-                        earlyInfo.setReportNumber(batteryMsgdto.getReportNumber());//预警上报数值
-                        earlyInfo.setWarningNumber(warningEarlyConfig.getNumber());//预警阈值
-                        earlyInfo.setWarningType(batteryMsgdto.getWarningType());//告警类型  1 硬件  2软件
-                        earlyInfo.setLevel(warningEarlyConfig.getLevel());//告警级别
-                        earlyInfo.setSn(batteryMsgdto.getSn());//设置电池条码
-
-                        //3、查找电池最新状态，有无使用中的订单，没有则查询dms_battery
-                        EntityWrapper<OrderBase> orderBaseEntityWrapper = new EntityWrapper<>();
-                        orderBaseEntityWrapper.eq("bar_sn", batteryMsgdto.getSn()).eq("order_status", OrderStatus.USING.getCode());
-                        OrderBase usingOrder = orderBaseService.selectOne(orderBaseEntityWrapper);
-                        //4、查找责任人，优先查电池绑定人，再查柜子
-                        earlyInfo = this.getCabinetResponsible(batteryMsgdto, usingOrder, earlyInfo);
-                        if (Objects.isNull(earlyInfo)) {
-                            return;
-                        }
-                        earlyInfo.setInformUser(warningEarlyConfig.getInformUser());//额外通知人
-                        earlyInfo.setInformUserMobile(warningEarlyConfig.getInformUserMobile());//额外通知人手机号
-                        earlyInfo.setMsgForm(warningEarlyConfig.getMsgForm());//消息通知方式 0 全部  1  短信   2 钉钉
-
-                        earlyInfo.setMsgStatus(0);//消息处理状态
-                        earlyInfo.setCauses(batteryMsgdto.getCauses());
-                        if (Objects.nonNull(warningEarlyConfig.getLockout())) {
-                            if (warningEarlyConfig.getLockout().equals(1)) {
-                                //加入缓存监控电池
-                                this.cacheWarningBattery(earlyInfo.getCabinetMac(),batteryMsgdto.getSn());
-                            }
-                        }
-                        String msgResult = "";
-                        if (Objects.nonNull(warningEarlyConfig.getMsgForm())) {
-                            earlyInfo.setIsMsg(1);
-                            String[] msgForm = warningEarlyConfig.getMsgForm().split(",");
-                            for (String form : msgForm) {// 1  短信   2 钉钉
-                                if (form.equals("1")) {
-                                    msgResult += sendToMobile(warningEarlyConfig.getInformUserMobile(), earlyInfo);
-                                } else if (form.equals("2")) {
-                                    msgResult += sendToDingTalk(earlyInfo, warningEarlyConfig);
-                                }
-                            }
-                        }
-                        earlyInfo.setMsgResult(msgResult);
-                        if (Objects.nonNull(msgResult)) {
-                            earlyInfo.setMsgTime(new Date());//填充消息通知时间
-                        }
-                        insert(earlyInfo);
-                        this.updateByWarningCount(earlyInfo.getWarningId());
-                    } else {
-                        log.warn("没有匹配预警：{}", batteryMsgdto.getParameter());
-                    }
-                } catch (Exception ex) {
-                    log.error("预警记录插入失败：{}" + ex.getMessage(), ex);
+            try {
+                List<Integer> msgList = new ArrayList<>();
+                msgList.add(WarningMsgStatusEnums.PROCESSING_WAIT.getCode());
+                msgList.add(WarningMsgStatusEnums.PROCESSING_IN.getCode());
+                WarningEarlyInfo warningEarlyInfo = findWarningToDevice(batteryMsgdto.getSn(), batteryMsgdto.getParameter(), msgList);
+                if (!CommonUtil.isNullOrEmpty(warningEarlyInfo)) {
+                    log.warn("该设备{}已经有预警：{}，当前：{}", warningEarlyInfo.getSn(), warningEarlyInfo.getWarningName(), WarningMsgStatusEnums.get(warningEarlyInfo.getMsgStatus()).getDesc());
+                    warningEarlyInfo.setUtime(batteryMsgdto.getCtime());
+                    //warningEarlyInfo.setReportNumber(batteryMsgdto.getReportNumber());
+                    updateById(warningEarlyInfo);
+                    return ;
                 }
-                return;
-           // });
+                WarningEarlyInfo earlyInfo = new WarningEarlyInfo();
+                //2.匹配预警名称
+                EntityWrapper<WarningEarlyConfig> warningEarlyConfigEntityWrapper = new EntityWrapper<>();
+                warningEarlyConfigEntityWrapper.eq("parameter", batteryMsgdto.getParameter()).orderBy("number", false);
+                List<WarningEarlyConfig> warningEarlyConfigList = warningEarlyConfigService.selectList(warningEarlyConfigEntityWrapper);
+                WarningEarlyConfig warningEarlyConfig = null;
+                for (WarningEarlyConfig config : warningEarlyConfigList) {
+                    if (config.isReq()) {//true 为 大于
+                        if (config.getNumber() <= batteryMsgdto.getReportNumber()) {
+                            warningEarlyConfig = config;
+                            break;
+                        }
+                    } else {
+                        if (config.getNumber() >= batteryMsgdto.getReportNumber()) {
+                            warningEarlyConfig = config;
+                            break;
+                        }
+                    }
+
+                }
+                if (!CommonUtil.isNullOrEmpty(warningEarlyConfig)) {
+                    earlyInfo.setWarningName(warningEarlyConfig.getWarningName());//预警名称
+                    earlyInfo.setWarningId(warningEarlyConfig.getId());//预警ID
+                    earlyInfo.setCtime(batteryMsgdto.getCtime());//预警上报的时间，以记录时间为准
+                    earlyInfo.setUtime(new Date());
+                    earlyInfo.setParameter(warningEarlyConfig.getParameter());//参数名称
+                    earlyInfo.setReportNumber(batteryMsgdto.getReportNumber());//预警上报数值
+                    earlyInfo.setWarningNumber(warningEarlyConfig.getNumber());//预警阈值
+                    earlyInfo.setWarningType(batteryMsgdto.getWarningType());//告警类型  1 硬件  2软件
+                    earlyInfo.setLevel(warningEarlyConfig.getLevel());//告警级别
+                    earlyInfo.setSn(batteryMsgdto.getSn());//设置电池条码
+
+                    //3、查找电池最新状态，有无使用中的订单，没有则查询dms_battery
+                    EntityWrapper<OrderBase> orderBaseEntityWrapper = new EntityWrapper<>();
+                    orderBaseEntityWrapper.eq("bar_sn", batteryMsgdto.getSn()).eq("order_status", OrderStatus.USING.getCode());
+                    OrderBase usingOrder = orderBaseService.selectOne(orderBaseEntityWrapper);
+                    //4、查找责任人，优先查电池绑定人，再查柜子
+                    earlyInfo = this.getCabinetResponsible(batteryMsgdto, usingOrder, earlyInfo);
+                    if (Objects.isNull(earlyInfo)) {
+                        return;
+                    }
+                    earlyInfo.setInformUser(warningEarlyConfig.getInformUser());//额外通知人
+                    earlyInfo.setInformUserMobile(warningEarlyConfig.getInformUserMobile());//额外通知人手机号
+                    earlyInfo.setMsgForm(warningEarlyConfig.getMsgForm());//消息通知方式 0 全部  1  短信   2 钉钉
+
+                    earlyInfo.setMsgStatus(0);//消息处理状态
+                    earlyInfo.setCauses(batteryMsgdto.getCauses());
+                    if (Objects.nonNull(warningEarlyConfig.getLockout())) {
+                        if (warningEarlyConfig.getLockout().equals(1)) {
+                            //加入缓存监控电池
+                            this.cacheWarningBattery(earlyInfo.getCabinetMac(),batteryMsgdto.getSn());
+                        }
+                    }
+                    String msgResult = "";
+                    if (Objects.nonNull(warningEarlyConfig.getMsgForm())) {
+                        earlyInfo.setIsMsg(1);
+                        String[] msgForm = warningEarlyConfig.getMsgForm().split(",");
+                        for (String form : msgForm) {// 1  短信   2 钉钉
+                            if (form.equals("1")) {
+                                msgResult += sendToMobile(warningEarlyConfig.getInformUserMobile(), earlyInfo);
+                            } else if (form.equals("2")) {
+                                msgResult += sendToDingTalk(earlyInfo, warningEarlyConfig, batteryMsgdto.getParameter());
+                            }
+                        }
+                    }
+                    earlyInfo.setMsgResult(msgResult);
+                    if (Objects.nonNull(msgResult)) {
+                        earlyInfo.setMsgTime(new Date());//填充消息通知时间
+                    }
+                    insert(earlyInfo);
+                    this.updateByWarningCount(earlyInfo.getWarningId());
+                } else {
+                    log.warn("没有匹配预警：{}", batteryMsgdto.getParameter());
+                }
+            } catch (Exception ex) {
+                log.error("预警记录插入失败：{}" + ex.getMessage(), ex);
+            }
+            return;
+            // });
         }
     }
-    private WarningEarlyInfo getCabinetResponsible(WarningEarlyBatteryMsgdto batteryMsgdto, OrderBase usingOrder, WarningEarlyInfo warningEarlyInfo) {
+
+
+    public WarningEarlyInfo getCabinetResponsible(WarningEarlyBatteryMsgdto batteryMsgdto, OrderBase usingOrder, WarningEarlyInfo warningEarlyInfo) {
         WarningEarlyInfo earlyInfo = warningEarlyInfo;
         DmsUser dmsUser = null;
         String address = "";
@@ -515,8 +517,12 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                 DmsBattery dmsBattery = dmsBatteryService.selectOne(new EntityWrapper<DmsBattery>().eq("bar_code", batteryMsgdto.getSn()));
                 if (Objects.nonNull(dmsBattery)) {
                     if (!dmsBattery.getStatus().equals(BatteryStatus.SERVICE_CABINET.getCode())) {
-                        address += BatteryStatus.get(dmsBattery.getStatus()).getDesc() + ":";
+                        address += BatteryStatus.get(dmsBattery.getStatus()).getDesc() + "";
                     }
+
+                    earlyInfo.setProvince(dmsBattery.getProvince());
+                    earlyInfo.setCity(dmsBattery.getCity());
+
                     if (Objects.nonNull(dmsBattery.getUserId()) || Objects.nonNull(dmsBattery.getCabinetMac())) {  //满足柜子Mac和user 一个就进入条件
                         if (Objects.nonNull(dmsBattery.getUserId())) {
                             dmsUser = dmsUserService.selectById(dmsBattery.getUserId());
@@ -533,20 +539,21 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                                 earlyInfo.setCabinetName(dmsUserBindCabinet.getCabinetName());//从绑定的柜子取柜子名称
                                 earlyInfo.setCabinetIdx(dmsBattery.getCabinetDoor().toString());//从dms_battery取单元仓
 
-                                earlyInfo.setProvince(dmsBattery.getProvince());
-                                earlyInfo.setCity(dmsBattery.getCity());
+//                                earlyInfo.setProvince(dmsBattery.getProvince());
+//                                earlyInfo.setCity(dmsBattery.getCity());
 
                                 dmsUser = dmsUserService.selectById(dmsUserBindCabinet.getUserId());
 
                             } else {
                                 log.error("没有找到对应的柜子绑定库存电池：{}", batteryMsgdto.getSn());
-                                address += " 柜子未绑定责任人";
+                                //address += " 柜子未绑定责任人";
                             }
                         }
                     } else {
                         log.error("没有找到对应的DMS电池绑定责任人：{}", batteryMsgdto.getSn());
-                        address += " 电池未绑定责任人";
+                        //address += " 电池未绑定责任人";
                     }
+
                 } else {
                     log.error("没有找到对应的DMS库存电池：{},不记录", batteryMsgdto.getSn());
                     return null;
@@ -557,7 +564,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                 earlyInfo.setCabinetMac(usingOrder.getRentalCabinetMac());
                 earlyInfo.setCabinetName(usingOrder.getRentalCabinetName());
                 earlyInfo.setCabinetIdx(usingOrder.getRentalCabinetIndex().toString());
-                address = BatteryStatus.SERVICE_ORDER.getDesc() + " 订单号：" + usingOrder.getOrderNo();
+                address = BatteryStatus.SERVICE_ORDER.getDesc();
                 //找订单中借出的柜子
                 DmsUserBindCabinet dmsUserBindCabinet = dmsUserBindCabinetService.selectOne(
                         new EntityWrapper<DmsUserBindCabinet>().eq("cabinet_mac", usingOrder.getRentalCabinetMac()).eq("is_deleted", DeleteStatus.NOT_DELETED.getCode()));
@@ -573,6 +580,8 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                 earlyInfo.setCabinetResponsibleMobile(dmsUser.getMobile());
                 //earlyInfo.setCabinetResponsibleMobile("15874296334");
                 earlyInfo.setDmsUserId(dmsUser.getId());
+            }else{
+                earlyInfo.setCabinetResponsible("未绑定责任人");
             }
 
             /*if (Objects.nonNull(earlyInfo.getCabinetMac())) {//如果有柜子信息，取柜子地址
@@ -703,50 +712,64 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
         return msgResult.substring(0, msgResult.length() - 1);
     }
 
-    public String sendToDingTalk(WarningEarlyInfo earlyInfo, WarningEarlyConfig earlyConfig) {
+    public String sendToDingTalk(WarningEarlyInfo earlyInfo, WarningEarlyConfig earlyConfig, String parameter) {
         String time = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(earlyInfo.getCtime());
-        String userName = "";
         String msg = "";
-        String cabinet = Objects.isNull(earlyInfo.getCabinetName()) ? "--" : earlyInfo.getCabinetName() + ( Objects.isNull(earlyInfo.getCabinetIdx()) ? "" : "-" + earlyInfo.getCabinetIdx() + "号仓" );
-        String addres = Objects.isNull(earlyInfo.getAddress()) ? "--" :  earlyInfo.getAddress();
-        String city =  Objects.isNull(earlyInfo.getProvince()) ? "" : earlyInfo.getProvince() + earlyInfo.getCity() ;
-        String orderNo = Objects.isNull(earlyInfo.getOrderNo()) ? "--" : earlyInfo.getOrderNo();
+        String cabinet = StringUtils.isEmpty(earlyInfo.getCabinetName()) ? "--" : earlyInfo.getCabinetName() + (StringUtils.isEmpty(earlyInfo.getCabinetIdx()) ? "" : " - " + earlyInfo.getCabinetIdx() + "号仓");
+        String addres = StringUtils.isEmpty(earlyInfo.getAddress()) ? "" : earlyInfo.getAddress();
+        String city = StringUtils.isEmpty(earlyInfo.getProvince()) ? "" : earlyInfo.getProvince() + (StringUtils.isEmpty(earlyInfo.getCity()) ? "" : earlyInfo.getCity());
+        if (StringUtils.isEmpty(addres) && StringUtils.isEmpty(city)) {
+            city = "--";
+        }
+        String orderNo = StringUtils.isEmpty(earlyInfo.getOrderNo()) ? "--" : earlyInfo.getOrderNo();
+        String userName = "";
         if (Objects.nonNull(earlyInfo.getCabinetResponsible())) {
-            userName = earlyInfo.getCabinetResponsible() + " [ " + earlyInfo.getCabinetResponsibleMobile() + " ], ";
+            userName = earlyInfo.getCabinetResponsible();
+            if (!StringUtils.isEmpty(earlyInfo.getCabinetResponsibleMobile())) {
+                userName += " [ " + earlyInfo.getCabinetResponsibleMobile() + " ]";
+            }
         }
-        if(!StringUtils.isEmpty(earlyInfo.getInformUser())){
-            userName += earlyInfo.getInformUser();
+        String userName2 = "--";
+        if (!StringUtils.isEmpty(earlyInfo.getInformUser())) {
+            userName2 = earlyInfo.getInformUser();
+            if (!StringUtils.isEmpty(earlyInfo.getInformUserMobile())) {
+                userName2 += " [ " + earlyInfo.getInformUserMobile() + " ]";
+            }
         }
-        if(!StringUtils.isEmpty(earlyInfo.getInformUserMobile())){
-            userName += " [ " + earlyInfo.getInformUserMobile() + " ]";
-        }
-        /*String textMsg2 = "{ \"msgtype\": \"text\"," +
-                " \"text\": " +
-                "{\"content\":" +
-                "\" 【" + earlyInfo.getWarningName() + "】\n" +
-                "<预警时间> " + time + "\n" +
-                "<级别> " + WarningEarlyLevelEnum.get(earlyInfo.getLevel()).getDesc() + "\n" +
-                "<设备编码> " + earlyInfo.getSn() + "\n" +
-                "<故障原因> " + earlyInfo.getCauses() + "\n" +
-                "<站点信息> " + cabinet + "\n" +
-                "<位置信息> " + city + addres + "\n" +
-                "<订单号> " + orderNo + "\n" +
-                "<处理人>" + userName + "\n 请及时处理!" +
-                "\"}}";*/
 
-        //预警内容
+        //判断是否加入 火 的表情图案
+        String fire = "";
+        if( WarningParameterEnums.check_error_CELL_TEMP.getCode().equals(parameter) ||
+                WarningParameterEnums.BATTERY_CELL_HIGHEST_AND_LOWEST_TEMP.getCode().equals(parameter) ||
+                WarningParameterEnums.BATTERY_CELL_HIGHEST_TEMP.getCode().equals(parameter) ){
+            fire = "[火][火][火]";
+        }
+
+        //预警模板
+        /*
+            {级别}【{预警标题}】
+            SN：{设备编码}
+            站点：{站点名称}-{舱门编号}
+            时间：{预警时间}
+            订单：{订单编号}
+            处理人：{当前流转负责人}
+            通知人：{额外通知人}
+            位置：{站点详细地址}
+            -------------------------
+            原因：{参数}{条件}{阈值}
+        */
         StringBuffer content = new StringBuffer();
-        content.append("【").append(earlyInfo.getWarningName()).append("】\n");
-        content.append("预警级别：").append(WarningEarlyLevelEnum.get(earlyInfo.getLevel()).getDesc()).append("\n");
-        content.append("站点信息：").append(cabinet).append("\n");
-        content.append("所属城市：").append(earlyInfo.getCity()).append("\n");
-        content.append("预警时间：").append(time).append("\n");
-        content.append("设备编码：").append(earlyInfo.getSn()).append("\n");
-        content.append("故障原因：").append(earlyInfo.getCauses()==null?"--":earlyInfo.getCauses().replaceAll("\\n", " ")).append("\n");
-        content.append("详细位置：").append(city + addres).append("\n");
-        content.append("订单号：").append(orderNo).append("\n");
-        content.append("处理人：").append(userName).append("\n\n");
-        content.append("请及时处理！！！");
+        content.append(WarningEarlyLevelEnum.get(earlyInfo.getLevel()).getDesc());
+        content.append("【").append(fire).append(earlyInfo.getWarningName()).append("】\n");
+        content.append("SN：").append(earlyInfo.getSn()).append("\n");
+        content.append("站点：").append(cabinet).append("\n");
+        content.append("时间：").append(time).append("\n");
+        content.append("订单：").append(orderNo).append("\n");
+        content.append("处理人：").append(userName).append("\n");
+        content.append("通知人：").append(userName2).append("\n");
+        content.append("位置：").append(city + addres).append("\n");
+        content.append("-------------------------").append("\n");
+        content.append("原因：").append(StringUtils.isEmpty(earlyInfo.getCauses()) ? "--" : earlyInfo.getCauses().replaceAll("\\n", " "));
 
 
         //构建钉钉消息报文
@@ -761,7 +784,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
             String url = HttpUtils.WEBHOOK_TOKEN_TEST;
             if ("prod".equals(pushType)) {
                 //判断配置消息URL是否有填写，没有填写则推送默认群
-                if (Objects.isNull(earlyConfig.getMsgUrl())) {
+                if (StringUtils.isEmpty(earlyConfig.getMsgUrl())) {
                     //没有填写，取默认配置
                     url = SysConfigUtils.get(CommonSystemConfig.class).getPushDDBatteryInfoWarningEarly();
                 } else {
@@ -776,7 +799,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
             } else {
                 url = SysConfigUtils.get(CommonSystemConfig.class).getPushDDForTestUrl();
             }
-            if (Objects.isNull(url)) {
+            if (StringUtils.isEmpty(url)) {
                 return "没有配置推送地址";
             }
             log.info("###sendToDingTalk  推送钉钉消息  url = {}, textMsg = {}", url, textMsg.toJSONString());
@@ -796,7 +819,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
 
     /**
      * 拨打语音电话To阿里云
-     * 
+     *
      * @Author 胡剑波（Bruce）
      * @Date  2020/5/7 20:39
      * @Param [earlyInfo, calledNumber 被叫号码, warning 预警名称，如：电池温度过高]
