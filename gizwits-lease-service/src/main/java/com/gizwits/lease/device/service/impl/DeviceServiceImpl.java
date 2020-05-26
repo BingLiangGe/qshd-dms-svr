@@ -2603,8 +2603,8 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
             }else{
                 sendResult = DeviceControlAPI.remoteControlRaw(SpecialProduct.BOLIWEI_CABINET_PK, deviceCabinet.getGizDid(), data,null);
                 logger.warn("dms小程序下发仓门启用：{}", isChargeDoorStatus);
-                boolean chargeEnable = deviceExtCabinetDoor.isChargeEnable();//false 充电功能未开启；true 开启
-                if(!chargeEnable){
+                boolean chargeEnable = deviceExtCabinetDoor.isChargeEnable();//false 充电功能开启；true 未开启  表里备注是反的
+                if(chargeEnable){
 //启用充电
                     CtrlDoorChargeParam chargeParam = new CtrlDoorChargeParam();
                     chargeParam.setCfg_type(BoliweiCtrlDoorStateRParamCfgType.CHARGE.getType());
