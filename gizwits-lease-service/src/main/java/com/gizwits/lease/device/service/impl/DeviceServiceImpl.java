@@ -2589,7 +2589,7 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
 
             boolean sendResult=false;
             boolean isChargeDoorStatus = false;
-
+            DmsUser currentUser = dmsUserService.getCurrentUser();
             if (isNewCabinet){
                 CabinetDoorConfig cabinetDoorConfig = new CabinetDoorConfig();
                                    cabinetDoorConfig.setForbidden_door (false);
@@ -2603,19 +2603,44 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
             }else{
                 sendResult = DeviceControlAPI.remoteControlRaw(SpecialProduct.BOLIWEI_CABINET_PK, deviceCabinet.getGizDid(), data,null);
                 logger.warn("dms小程序下发仓门启用：{}", isChargeDoorStatus);
+                boolean chargeEnable = deviceExtCabinetDoor.isChargeEnable();//false 充电功能未开启；true 开启
+                if(!chargeEnable){
+//启用充电
+                    CtrlDoorChargeParam chargeParam = new CtrlDoorChargeParam();
+                    chargeParam.setCfg_type(BoliweiCtrlDoorStateRParamCfgType.CHARGE.getType());
+                    //开启充电
+                    chargeParam.setCtrl_type(DeviceCabinetDoorChargeEnableStatus.ENABLE_CHARGE.getCode());
 
-                //启用充电
-                CtrlDoorChargeParam chargeParam = new CtrlDoorChargeParam();
-                chargeParam.setCfg_type(BoliweiCtrlDoorStateRParamCfgType.CHARGE.getType());
-                //开启充电
-                chargeParam.setCtrl_type(DeviceCabinetDoorChargeEnableStatus.ENABLE_CHARGE.getCode());
+                    chargeParam.setIdx(door);
+                    isChargeDoorStatus = boliweiCtrlService.controlCabinetDoorStopCharging(deviceCabinet, chargeParam);
+                    logger.warn("dms小程序下发仓门充电：{}", isChargeDoorStatus);
+                    if (isChargeDoorStatus) {//开启充电 记录
+                        deviceExtCabinetDoorDto.getReason();
+                        //添加操作记录
+                        OperationRecord operationRecord = new OperationRecord();
+                        operationRecord.setCtime(new Date());
+                        operationRecord.setMac(deviceCabinet.getMac());
+                        operationRecord.setSno(deviceCabinet.getSno());
+                        operationRecord.setReason(deviceExtCabinetDoorDto.getReason());
+                        // 禁用并断充判断   0 开启充电且解除禁用   1 禁用且断充
+                        operationRecord.setType(OperationRecordType.CHARGE_OPEN.getCode());
+                        operationRecord.setSysUserId(currentUser.getId());
+                        operationRecord.setName(deviceCabinet.getName());
+                        operationRecord.setSerial(door);
+                        operationRecord.setUserName(currentUser.getUsername());
+                        operationRecordService.insert(operationRecord);
 
-                chargeParam.setIdx(door);
-                isChargeDoorStatus = boliweiCtrlService.controlCabinetDoorStopCharging(deviceCabinet, chargeParam);
-                logger.warn("dms小程序下发仓门充电：{}", isChargeDoorStatus);
+                    }
+
+                    if (!isChargeDoorStatus) {
+                        logger.info("【骑士换电DB后台运营管理】给设备{}发送【启用仓门充电】指令，云端返回失败！！！", device.getMac());
+                        LeaseException.throwSystemException(LeaseExceEnums.SEND_CMD_FAIL);
+                    }
+
+                }
 
             }
-            DmsUser currentUser = dmsUserService.getCurrentUser();
+
             if(sendResult){
                 deviceExtCabinetDoorDto.getReason();
                 //添加操作记录
@@ -2632,35 +2657,11 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
                 operationRecordService.insert(operationRecord);
             }
 
-            if (isChargeDoorStatus) {//关闭充电记录
-                deviceExtCabinetDoorDto.getReason();
-                //添加操作记录
-                OperationRecord operationRecord = new OperationRecord();
-                operationRecord.setCtime(new Date());
-                operationRecord.setMac(deviceCabinet.getMac());
-                operationRecord.setSno(deviceCabinet.getSno());
-                operationRecord.setReason(deviceExtCabinetDoorDto.getReason());
-                // 禁用并断充判断   0 开启充电且解除禁用   1 禁用且断充
-                if (deviceExtCabinetDoorDto.getChargeCtrlType().equals(0)) {
-                    operationRecord.setType(OperationRecordType.CHARGE_OPEN.getCode());
-                } else {
-                    operationRecord.setType(OperationRecordType.CHARGE_OFF.getCode());
-                }
-                operationRecord.setSysUserId(currentUser.getId());
-                operationRecord.setName(deviceCabinet.getName());
-                operationRecord.setSerial(door);
-                operationRecord.setUserName(currentUser.getUsername());
-                operationRecordService.insert(operationRecord);
-            }
-
             if (!sendResult) {
                 logger.info("【骑士换电DB后台运营管理】给设备{}发送【启用仓门】指令，云端返回失败！！！", device.getMac());
                 LeaseException.throwSystemException(LeaseExceEnums.SEND_CMD_FAIL);
             }
-            if (!isChargeDoorStatus) {
-                logger.info("【骑士换电DB后台运营管理】给设备{}发送【启用仓门充电】指令，云端返回失败！！！", device.getMac());
-                LeaseException.throwSystemException(LeaseExceEnums.SEND_CMD_FAIL);
-            }
+
         }
 
         String ctrlNumber = LeaseUtil.generateCtrlNo();
