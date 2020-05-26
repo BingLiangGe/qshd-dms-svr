@@ -1,0 +1,13 @@
+alter table order_base add column bar_sn varchar(64) comment '电池sn bar code';
+alter table order_base add column rental_time datetime comment '租借时间';
+alter table order_base add column rental_cabinet_index integer(6) comment '借出电池的柜门';
+alter table order_base add column rental_cabinet_mac varchar(64) comment '借出的电柜mac';
+alter table order_base add column rental_cabinet_name varchar(32) comment '借出的站点名称';
+alter table order_base add column return_cabinet_mac varchar(64) comment '归还电柜子mac';
+alter table order_base add column return_cabinet_index integer(6) comment '归还的柜门';
+alter table order_base add column return_cabinet_name varchar(32) comment '归还的站点名称';
+alter table order_base add column return_time datetime comment '归还时间';
+alter table order_base  modify column abnormal_reason int(11);
+alter table device add column version varchar(64) default "0" comment '柜子的固件版本';
+alter table order_base modify column remark varchar(64);
+alter table device add column new_order int (6) default 0 comment'0 旧的订单流程，1新的订单流程';

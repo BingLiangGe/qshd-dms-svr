@@ -1,0 +1,2 @@
+alter table device add column pump_dev_ver int (0) default 0 comment '水泵版本的版本号' after fire_dev_ver;
+alter table cabinet_ota_update_history_recorde change cabinet_mac cabinet_sno varchar(64)  comment '柜子编号'

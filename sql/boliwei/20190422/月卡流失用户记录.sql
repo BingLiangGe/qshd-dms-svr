@@ -1,0 +1,22 @@
+CREATE TABLE `time_package_order_card_lossdata`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ctime` datetime(0) NULL DEFAULT NULL COMMENT '创建时间',
+  `utime` datetime(0) NULL DEFAULT NULL COMMENT '更新时间',
+  `user_id` int(11) NULL DEFAULT NULL COMMENT '用户ID',
+  `card_status` tinyint(2) NULL DEFAULT NULL COMMENT '月卡订单状态',
+  `valid_time` datetime(0) NULL DEFAULT NULL COMMENT '月卡最后有效期\r\n每次激活都更新该字段 \r\n每次退款也更新成当前时间  \r\n冻结不进行更新',
+  `province` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '省份',
+  `city` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '城市',
+  `unit` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '单位',
+  `num` int(11) NOT NULL COMMENT '数量',
+  `form_type` tinyint(2) NULL DEFAULT 0 COMMENT '来源类型：0 自费 ，1 优惠券，2 企业代缴,5 冻结月卡返',
+  `from_name` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '来源名称，企业则填企业名称，优惠券则填活动名称',
+  `card_pay_total` int(11) NULL DEFAULT 0 COMMENT '用户累计购买月卡次数',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_user_id`(`user_id`) USING BTREE,
+  INDEX `idx_city`(`city`) USING BTREE,
+  INDEX `idx_province`(`province`) USING BTREE,
+  INDEX `idx_valid_time`(`valid_time`) USING BTREE,
+  INDEX `idx_form_type`(`form_type`) USING BTREE,
+  INDEX `idx_card_pay_total`(`card_pay_total`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '月卡流失数据统计' ROW_FORMAT = Dynamic;

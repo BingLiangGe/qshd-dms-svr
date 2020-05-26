@@ -1,0 +1,1 @@
+alter table device add column `location_utime` datetime comment '位置更新时间';

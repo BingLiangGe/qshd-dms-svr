@@ -1,0 +1,1 @@
+alter table device_ext_cabinet_door add column ver int(100) comment '单元仓的软件版本号' after serial;

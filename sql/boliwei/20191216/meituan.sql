@@ -1,0 +1,1 @@
+ALTER TABLE `user_wallet_charge_order` ADD COLUMN `mt_trade_no` varchar(128) NULL COMMENT '美团订单号' AFTER `service_type`;
