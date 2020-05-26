@@ -15,6 +15,7 @@ import com.gizwits.lease.cabinet2warning.entity.Cabinet2Warning;
 import com.gizwits.lease.cabinet2warning.service.Cabinet2WarningService;
 import com.gizwits.lease.common.aliyun.AliyunPhoneCallNoticeResponse;
 import com.gizwits.lease.config.CommonSystemConfig;
+import com.gizwits.lease.constant.OrderStatus;
 import com.gizwits.lease.device.entity.Device;
 import com.gizwits.lease.device.entity.DeviceLaunchArea;
 import com.gizwits.lease.device.service.DeviceLaunchAreaService;
@@ -27,9 +28,12 @@ import com.gizwits.lease.dms.user.entity.DmsUser;
 import com.gizwits.lease.dms.user.entity.DmsUserBindCabinet;
 import com.gizwits.lease.exceptions.LeaseExceEnums;
 import com.gizwits.lease.exceptions.LeaseException;
+import com.gizwits.lease.order.entity.OrderBase;
+import com.gizwits.lease.order.service.OrderBaseService;
 import com.gizwits.lease.qshd.wx.service.SendWxMsgService;
 import com.gizwits.lease.warning.dao.WarningPhoneCallNoticeConfigDao;
 import com.gizwits.lease.warning.dao.WarningPhoneCallNoticeRecordDao;
+import com.gizwits.lease.warning.dto.WarningEarlyBatteryMsgdto;
 import com.gizwits.lease.warning.dto.WarningPhoneCallNoticeConfigDto;
 import com.gizwits.lease.warning.entity.WarningEarlyConfig;
 import com.gizwits.lease.warning.entity.WarningEarlyInfo;
@@ -44,7 +48,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.text.SimpleDateFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -92,6 +99,9 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
     @Autowired
     private WarningPhoneCallNoticeRecordDao warningPhoneCallNoticeRecordDao;
 
+    @Autowired
+    private OrderBaseService orderBaseService;
+
 
     /**
      * 保存预警消息到数据库并且推送相关预警得信息到钉钉群
@@ -103,11 +113,18 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
         if (StringUtils.isEmpty (cabinetWarningDto.getCabinet_mac () )){
             LeaseException.throwSystemException (LeaseExceEnums.PARAMS_ERROR);
         }
+        logger.info("###saveCabinetWaningReport 预警上报--> 预警信息 = {}", JSONObject.toJSONString(cabinetWarningDto));
         Device device = deviceService.getDeviceByMac (cabinetWarningDto.getCabinet_mac ());
         if (Objects.isNull ( device)){
             LeaseException.throwSystemException (LeaseExceEnums.DEVICE_CABINET_NOT_FOUND);
         }
-        logger.info("###saveCabinetWaningReport 预警上报-->设备mac = {}, 预警信息 = {}", device.getMac(), JSONObject.toJSONString(cabinetWarningDto));
+
+        if(device.getName().startsWith("工厂初次上线")){
+            logger.info("###saveCabinetWaningReport 预警上报-->  设备为初次上线的  不进行预警 msc={}, 预警信息 = {}",
+                    device.getMac(), JSONObject.toJSONString(cabinetWarningDto));
+            return true;
+        }
+
         Date nowDate = new Date ();
         Cabinet2Warning cabinet2Warning = new Cabinet2Warning ();
         cabinet2Warning.setCtime (nowDate);
@@ -123,6 +140,10 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
 
             /** 语音电话预警标题 */
             String callPhoneWarningTitle = null;
+
+            //电池条码
+            String batterySno = "--";
+            String doorNo = "";
 
             /**
              *   check_error_CELL_TEMP:电池温度
@@ -157,8 +178,9 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
 
                         TemperatureWarningValueDto temperatureWarningValueDto = JSONObject.parseObject(reportWarningValueStr,TemperatureWarningValueDto.class);
 
-                        warningTypeDesc= "仓门编号:"+temperatureWarningValueDto.getDoor_no ()+"， "+
-                                "当前温度值:"+temperatureWarningValueDto.getValue ();
+                        doorNo = String.valueOf(temperatureWarningValueDto.getDoor_no ());
+
+                        warningTypeDesc= "当前温度值:"+temperatureWarningValueDto.getValue ();
 
                         //取温度值
                         reportWarningValueList.add(temperatureWarningValueDto.getValue());
@@ -212,9 +234,9 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
                         ChargingStatusAbnormalDto chargingStatusAbnormalDto =
                                 JSONObject.parseObject(reportWarningValueStr,ChargingStatusAbnormalDto.class);
 
-                        warningTypeDesc =
-                                "仓门：" + chargingStatusAbnormalDto.getDoor_no() + "， "+
-                                "充电状态描述："+ChargingStatusAbnormalWarningValue.get (chargingStatusAbnormalDto.getStatus ().intValue()).getDesc ();
+                        doorNo = String.valueOf(chargingStatusAbnormalDto.getDoor_no ());
+
+                        warningTypeDesc = "充电状态描述："+ChargingStatusAbnormalWarningValue.get (chargingStatusAbnormalDto.getStatus ().intValue()).getDesc ();
 
                         reportWarningValueList.add(chargingStatusAbnormalDto.getStatus ());
                         break;
@@ -255,11 +277,12 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
                         CoreTemperatureWarningDto coreTemperatureWarningDto =
                                 JSONObject.parseObject(reportWarningValueStr, CoreTemperatureWarningDto.class);
 
+                        batterySno = coreTemperatureWarningDto.getBattery_sno();
+                        doorNo = String.valueOf(coreTemperatureWarningDto.getDoor_id());
+
                         warningTypeDesc =
-                                "仓门：" + coreTemperatureWarningDto.getDoor_id() + "， "+
-                                "电池条码："+ coreTemperatureWarningDto.getBattery_sno() + "， "+
                                 "电芯最高温度（T1）：" + coreTemperatureWarningDto.getBattery_cell_highest_temp() + "， "+
-                                "电芯最低温度（T2）：" + coreTemperatureWarningDto.getBattery_cell_lowest_temp();
+                                        "电芯最低温度（T2）：" + coreTemperatureWarningDto.getBattery_cell_lowest_temp();
 
                         //T1温度
                         reportWarningValueList.add(coreTemperatureWarningDto.getBattery_cell_highest_temp());
@@ -276,11 +299,12 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
                         CoreTemperatureContinuedWarningDto coreTemperatureContinuedWarningDto =
                                 JSONObject.parseObject(reportWarningValueStr, CoreTemperatureContinuedWarningDto.class);
 
+                        batterySno = coreTemperatureContinuedWarningDto.getBattery_sno();
+                        doorNo = String.valueOf(coreTemperatureContinuedWarningDto.getDoor_id());
+
                         warningTypeDesc =
-                                "仓门：" + coreTemperatureContinuedWarningDto.getDoor_id() + "， "+
-                                "电池条码："+ coreTemperatureContinuedWarningDto.getBattery_sno() + "， "+
                                 "电芯最高温度：" + coreTemperatureContinuedWarningDto.getBattery_cell_highest_temp() + "， "+
-                                "持续高温时间（分钟）：" + coreTemperatureContinuedWarningDto.getConstant_high_temp_larger_than_65_time();
+                                        "持续高温时间（分钟）：" + coreTemperatureContinuedWarningDto.getConstant_high_temp_larger_than_65_time();
 
                         //持续时间
                         reportWarningValueList.add(coreTemperatureContinuedWarningDto.getConstant_high_temp_larger_than_65_time());
@@ -297,11 +321,12 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
                         BiggestVolumePressureDiffDto biggestVolumePressureDiffDto =
                                 JSONObject.parseObject(reportWarningValueStr, BiggestVolumePressureDiffDto.class);
 
+                        batterySno = biggestVolumePressureDiffDto.getBattery_sno();
+                        doorNo = String.valueOf(biggestVolumePressureDiffDto.getDoor_id());
+
                         warningTypeDesc =
-                                "仓门：" + biggestVolumePressureDiffDto.getDoor_id() + "， "+
-                                "电池条码："+ biggestVolumePressureDiffDto.getBattery_sno() + "， "+
                                 "最大电池压差(毫伏)：" + biggestVolumePressureDiffDto.getBiggest_volume_pressure_diff() + "， "+
-                                "最大电池电压(毫伏)：" + biggestVolumePressureDiffDto.getBiggest_volume_value();
+                                        "最大电池电压(毫伏)：" + biggestVolumePressureDiffDto.getBiggest_volume_value();
 
                         //压差
                         reportWarningValueList.add(biggestVolumePressureDiffDto.getBiggest_volume_pressure_diff());
@@ -318,9 +343,10 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
                         BiggestVolumePressureDiffDto biggestVolumePressureDiffDto2 =
                                 JSONObject.parseObject(reportWarningValueStr, BiggestVolumePressureDiffDto.class);
 
+                        batterySno = biggestVolumePressureDiffDto2.getBattery_sno();
+                        doorNo = String.valueOf(biggestVolumePressureDiffDto2.getDoor_id());
+
                         warningTypeDesc =
-                                "仓门：" + biggestVolumePressureDiffDto2.getDoor_id() + "， "+
-                                "电池条码："+ biggestVolumePressureDiffDto2.getBattery_sno() + "， "+
                                 "最大电池压差(毫伏)：" + biggestVolumePressureDiffDto2.getBiggest_volume_pressure_diff();
 
                         //压差
@@ -336,9 +362,10 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
                         SocSuddenChangeRateDto socSuddenChangeRateDto =
                                 JSONObject.parseObject(reportWarningValueStr, SocSuddenChangeRateDto.class);
 
+                        batterySno = socSuddenChangeRateDto.getBattery_sno();
+                        doorNo = String.valueOf(socSuddenChangeRateDto.getDoor_id());
+
                         warningTypeDesc =
-                                "仓门：" + socSuddenChangeRateDto.getDoor_id() + "， "+
-                                "电池条码："+ socSuddenChangeRateDto.getBattery_sno() + "， "+
                                 "压降突变值(百分比)：" + socSuddenChangeRateDto.getSoc_sudden_change_rate();
 
                         //压降突变值
@@ -354,11 +381,12 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
                         SocRateRiseDto socRateRiseDto =
                                 JSONObject.parseObject(reportWarningValueStr, SocRateRiseDto.class);
 
+                        batterySno = socRateRiseDto.getBattery_sno();
+                        doorNo = String.valueOf(socRateRiseDto.getDoor_id());
+
                         warningTypeDesc =
-                                "仓门：" + socRateRiseDto.getDoor_id() + "， "+
-                                "电池条码："+ socRateRiseDto.getBattery_sno() + "， "+
                                 "SOC5分钟内增长斜率（百分比）：" + socRateRiseDto.getSoc_rate_rise()+"， "+
-                                "连续监测次数：" + socRateRiseDto.getConstant_times();
+                                        "连续监测次数：" + socRateRiseDto.getConstant_times();
 
                         //SOC5分钟内增长斜率
                         reportWarningValueList.add(socRateRiseDto.getSoc_rate_rise());
@@ -410,29 +438,62 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
 
                 warningEarlyInfo.setWarningType(warningConfig.getType ());//告警类型  1 硬件  2软件
                 warningEarlyInfo.setLevel(warningConfig.getLevel());//告警级别
-                warningEarlyInfo.setSn("--");//设置电池条码
+                warningEarlyInfo.setSn(batterySno);//设置电池条码
 
 
-                warningEarlyInfo.setOrderNo("--");
-                warningEarlyInfo.setCabinetMac(device.getMac ());//从dms_battery取柜子Mac
-                warningEarlyInfo.setCabinetName (device.getName ());
-                warningEarlyInfo.setProvince (device.getProvince ());
-                warningEarlyInfo.setCity (device.getCity ());
+                //柜子电池预警 设置订单号、并且获取电池绑定的额责任人
+                if(StringUtils.isNotEmpty(batterySno) && !"--".equals(batterySno)){
+                    //3、查找电池最新状态，有无使用中的订单，没有则查询dms_battery
+                    EntityWrapper<OrderBase> orderBaseEntityWrapper = new EntityWrapper<>();
+                    orderBaseEntityWrapper.eq("bar_sn", batterySno).eq("order_status", OrderStatus.USING.getCode());
+                    OrderBase usingOrder = orderBaseService.selectOne(orderBaseEntityWrapper);
+                    if(usingOrder!=null){
+                        //4、查找责任人，优先查电池绑定人，再查柜子
+                        WarningEarlyBatteryMsgdto batteryMsgdto = new WarningEarlyBatteryMsgdto();
+                        batteryMsgdto.setSn(batterySno);
+                        warningEarlyInfo = warningEarlyInfoService.getCabinetResponsible(batteryMsgdto, usingOrder, warningEarlyInfo);
 
+                        if(warningEarlyInfo==null){
+                            logger.error("###saveCabinetWaningReport 预警时、查询电池订单或者电池信息失败  预警不成功");
+                            return false;
+                        }
+                    }
+                }
+                if(StringUtils.isEmpty(warningEarlyInfo.getCabinetName())){
+                    warningEarlyInfo.setCabinetName (device.getName ());//站点名称
+                }
+                if(StringUtils.isEmpty(warningEarlyInfo.getCabinetIdx())){
+                    warningEarlyInfo.setCabinetIdx(doorNo);//仓门编号
+                }
+                if(StringUtils.isEmpty(warningEarlyInfo.getCabinetMac())){
+                    warningEarlyInfo.setCabinetMac(device.getMac ());//柜子mac
+                }
+                if(StringUtils.isEmpty(warningEarlyInfo.getOrderNo())){
+                    warningEarlyInfo.setOrderNo("--");
+                }
+                if(StringUtils.isEmpty(warningEarlyInfo.getProvince())){
+                    warningEarlyInfo.setProvince (device.getProvince ());
+                }
+                if(StringUtils.isEmpty(warningEarlyInfo.getCity())){
+                    warningEarlyInfo.setCity (device.getCity ());
+                }
 
                 DeviceLaunchArea deviceLaunchArea = deviceLaunchAreaService.selectById (device.getLaunchAreaId ());
                 warningEarlyInfo.setAddress(deviceLaunchArea.getAddress ());
 
-                EntityWrapper<DmsUserBindCabinet> userBindCabinetEntityWrapper = new EntityWrapper<>();
-                userBindCabinetEntityWrapper.eq("cabinet_mac", device.getMac ())
-                        .eq("is_deleted", DeleteStatus.NOT_DELETED.getCode ());
-                DmsUserBindCabinet userBindCabinet = userBindCabinetService.selectOne(userBindCabinetEntityWrapper);
-                if (Objects.nonNull (userBindCabinet)){
-                    DmsUser dmsUser = dmsUserService.selectById (userBindCabinet.getUserId ());
-                    if (Objects.nonNull (dmsUser)){
-                        warningEarlyInfo.setCabinetResponsible(dmsUser.getUsername ()); //站点负责人
-                        warningEarlyInfo.setCabinetResponsibleMobile(dmsUser.getMobile());
-                        warningEarlyInfo.setDmsUserId(dmsUser.getId());
+                if(StringUtils.isEmpty(warningEarlyInfo.getCabinetResponsible())){
+                    //获取站点负责人信息
+                    EntityWrapper<DmsUserBindCabinet> userBindCabinetEntityWrapper = new EntityWrapper<>();
+                    userBindCabinetEntityWrapper.eq("cabinet_mac", device.getMac ())
+                            .eq("is_deleted", DeleteStatus.NOT_DELETED.getCode ());
+                    DmsUserBindCabinet userBindCabinet = userBindCabinetService.selectOne(userBindCabinetEntityWrapper);
+                    if (Objects.nonNull (userBindCabinet)){
+                        DmsUser dmsUser = dmsUserService.selectById (userBindCabinet.getUserId ());
+                        if (Objects.nonNull (dmsUser)){
+                            warningEarlyInfo.setCabinetResponsible(dmsUser.getUsername ()); //站点负责人
+                            warningEarlyInfo.setCabinetResponsibleMobile(dmsUser.getMobile());
+                            warningEarlyInfo.setDmsUserId(dmsUser.getId());
+                        }
                     }
                 }
 
@@ -455,7 +516,7 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
                             if(StringUtils.isNotEmpty(msgResult)){
                                 msgResult += " , ";
                             }
-                            msgResult += warningEarlyInfoService.sendToDingTalk(warningEarlyInfo, warningConfig);
+                            msgResult += warningEarlyInfoService.sendToDingTalk(warningEarlyInfo, warningConfig, parameter);
 
                         } else if(form.equals("3")){
                             call = Boolean.TRUE;
@@ -510,427 +571,11 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
     }
 
 
-//     备份  2020-5-9
-//    public boolean saveCabinetWaningReport(CabinetWarningDto cabinetWarningDto) {
-//        if (StringUtils.isEmpty (cabinetWarningDto.getCabinet_mac () )){
-//            LeaseException.throwSystemException (LeaseExceEnums.PARAMS_ERROR);
-//        }
-//        Device device = deviceService.getDeviceByMac (cabinetWarningDto.getCabinet_mac ());
-//        if (Objects.isNull ( device)){
-//            LeaseException.throwSystemException (LeaseExceEnums.DEVICE_CABINET_NOT_FOUND);
-//        }
-//        logger.info("###saveCabinetWaningReport 预警上报-->设备mac = {}, 预警信息 = {}", device.getMac(), JSONObject.toJSONString(cabinetWarningDto));
-//        Date nowDate = new Date ();
-//        Cabinet2Warning cabinet2Warning = new Cabinet2Warning ();
-//        cabinet2Warning.setCtime (nowDate);
-//        cabinet2Warning.setCabinetMac (cabinetWarningDto.getCabinet_mac ());
-//        cabinet2Warning.setWarningType (cabinetWarningDto.getWarning_type ());
-//        cabinet2Warning.setWarningValue (cabinetWarningDto.getWarning_value ());
-//        boolean result=  insert (cabinet2Warning);
-//
-//        if (result){
-//
-//            /** 是否为 事故 级别 */
-//            boolean isAccidentLevel = Boolean.FALSE;
-//            /** 语音电话预警标题 仅事故级有值 */
-//            String callPhoneWarningTitle = null;
-//
-//            /**
-//             *   check_error_CELL_TEMP:电池温度
-//             *   check_error_CELL_VOLTAGE_DIFF压差
-//             *   backup_battery_voltage_fire_pump消防泵备用电池电压
-//             *   backup_battery_voltage_industrial_control_panel工控板备用电池电压
-//             *   water_tanks消防水箱(0无水1有水)
-//             *   smoke_enable烟感触发(0未触发1触发)
-//             */
-//            String parameter="";
-//            String warningTypeDesc = "无";
-//            String warningValueStr = cabinetWarningDto.getWarning_value ();
-//             if (Objects.isNull (CabinetWarningType.get (cabinetWarningDto.getWarning_type ()))){
-//                logger.error ("无此预警类型定义，柜子误报");
-//                warningTypeDesc = "无此预警类型定义，柜子误报";
-//            }else{
-//                switch (CabinetWarningType.get (cabinetWarningDto.getWarning_type ())){
-//                    case SMOKE:
-//                        /**  烟感警告 TODO 事故 级别 */
-//                        isAccidentLevel = Boolean.TRUE;
-//                        callPhoneWarningTitle = "烟感警报";
-//
-//                        parameter="SMOKE_ENABLE";
-//                        warningTypeDesc= SmokeWarningValue.get (Integer.valueOf (warningValueStr)).getDesc ();
-//                        break;
-//
-//                    case TEMPERATURE:
-//                        /**  温度警告 */
-//                        TemperatureWarningValueDto temperatureWarningValueDto = JSONObject.parseObject(warningValueStr,TemperatureWarningValueDto.class);
-//                        String TemperatureWarningLevelDesc = CabinetWarningTemperatureLevel.get (temperatureWarningValueDto.getLevel ()).getDesc ();
-//                        warningTypeDesc=TemperatureWarningLevelDesc+"  \n"+
-//                                "仓门编号:"+temperatureWarningValueDto.getDoor_no ()+"  \n"+
-//                                "当前温度值:"+temperatureWarningValueDto.getValue ();
-//
-//                        //取温度值
-//                        warningValueStr = temperatureWarningValueDto.getValue();
-//
-//                        if( CabinetWarningTemperatureLevel.TEMPERATURELEVEL_68.getType() == temperatureWarningValueDto.getLevel() ){
-//                            // 5:单仓温度大于等于68度  TODO 事故 级别
-//                            parameter = "TEMPERATURELEVEL_68";
-//                            isAccidentLevel = Boolean.TRUE;
-//                            callPhoneWarningTitle = "单元仓温度过高";
-//                        }
-//
-//                        break;
-//
-//                    case EXTERNAL_POWER_OUTAGE:  //外部断电警告
-//                        warningTypeDesc= ExternalPowerOutageWarningValue.get (Integer.valueOf (warningValueStr)).getDesc ();
-//                        break;
-//
-//                    case WATER_TANKS:  //水箱警告
-//                        parameter="water_tanks";
-//                        warningTypeDesc= WaterTankWarningValue.get (Integer.valueOf (cabinetWarningDto.getWarning_value())).getDesc ();
-//                        break;
-//
-//                    case PUMP_WARNING:  //水泵警告
-//                        warningTypeDesc= PumpWarningValue.get (Integer.valueOf (cabinetWarningDto.getWarning_value())).getDesc ();
-//                        break;
-//
-//                    case BACKUP_BATTERY_VOLTAGE_FIRE_PUMP:  //消防泵备用电池电压
-//
-//                        parameter="backup_battery_voltage_fire_pump";
-//                        warningTypeDesc=cabinetWarningDto.getWarning_value();
-//                        break;
-//
-//                    case FRONT_DOOR:  //前门开关状态警告
-//                        warningTypeDesc= FrontDoorWarningValue.get (Integer.valueOf (cabinetWarningDto.getWarning_value())).getDesc ();
-//                        break;
-//
-//                    case CHARGING_STATUS_ABNORMAL:  //充电状态异常警告
-//
-//                        ChargingStatusAbnormalDto chargingStatusAbnormalDto = JSONObject.parseObject(warningValueStr,ChargingStatusAbnormalDto.class);
-//                        warningTypeDesc = chargingStatusAbnormalDto.getDoor_no ()+"号仓"+ChargingStatusAbnormalWarningValue.get (chargingStatusAbnormalDto.getStatus ()).getDesc ();
-//                        warningValueStr = String.valueOf(chargingStatusAbnormalDto.getStatus ());
-//                        break;
-//
-//                    case CABINET_MAIN_BOARD_BATTERY_STANDBY:
-//                        /** 消防工控板备用电池电压小于预警值 TODO 高风险 级别*/
-//                        parameter="CABINET_MAIN_BOARD_BATTERY_STANDBY";
-//
-//                        CabinetMainBoardBatteryStandbyDto cabinetMainBoardBatteryStandbyDto =
-//                                JSONObject.parseObject(warningValueStr,CabinetMainBoardBatteryStandbyDto.class);
-//
-//                        //取毫伏电压
-//                        warningValueStr = String.valueOf(cabinetMainBoardBatteryStandbyDto.getCabinet_main_board_battery_standby());
-//
-//                        warningTypeDesc = CabinetWarningType.get (cabinetWarningDto.getWarning_type ()).getDesc()+"  \n"+
-//                                "消防工控板备用电池电压（毫伏）："+cabinetMainBoardBatteryStandbyDto.getCabinet_main_board_battery_standby();
-//                        break;
-//
-//                    case PUMP_BATTERY_VOLUME_STANDBY:
-//                        /** 抽水泵电池电压小于预警值 TODO 高风险 级别*/
-//                        parameter="PUMP_BATTERY_VOLUME_STANDBY";
-//
-//                        PumpBatteryVolumeStandbyDto pumpBatteryVolumeStandbyDto =
-//                                JSONObject.parseObject(warningValueStr,PumpBatteryVolumeStandbyDto.class);
-//
-//                        //取毫伏电压
-//                        warningValueStr = String.valueOf(pumpBatteryVolumeStandbyDto.getPump_battery_volume_standby());
-//
-//                        warningTypeDesc = CabinetWarningType.get (cabinetWarningDto.getWarning_type ()).getDesc()+"  \n"+
-//                                "抽水泵电池电压（毫伏）："+pumpBatteryVolumeStandbyDto.getPump_battery_volume_standby();
-//                        break;
-//
-//                    case BATTERY_CELL_HIGHEST_AND_LOWEST_TEMP:
-//                        /** 电芯最高温度、最低温度都大于预警值 TODO 事故 级别 */
-//                        isAccidentLevel = Boolean.TRUE;
-//                        callPhoneWarningTitle = "电池温度过高";
-//
-//                        parameter="BATTERY_CELL_HIGHEST_AND_LOWEST_TEMP";
-//
-//                        CoreTemperatureWarningDto coreTemperatureWarningDto =
-//                                JSONObject.parseObject(warningValueStr, CoreTemperatureWarningDto.class);
-//
-//                        warningTypeDesc = CabinetWarningType.get (cabinetWarningDto.getWarning_type ()).getDesc()+"  \n"+
-//                                "电芯最高温度（T1）：" + coreTemperatureWarningDto.getBattery_cell_highest_temp() + "  \n"+
-//                                "电芯最低温度（T2）：" + coreTemperatureWarningDto.getBattery_cell_lowest_temp();
-//
-//                        //取一个温度最低值作为  阀值 判断  PS: t1 and t2 温度大于阀值才算、所以取最小值即可
-//                        if( coreTemperatureWarningDto.getBattery_cell_highest_temp().doubleValue()
-//                                < coreTemperatureWarningDto.getBattery_cell_lowest_temp().doubleValue() ){
-//                            warningValueStr = String.valueOf(coreTemperatureWarningDto.getBattery_cell_highest_temp());
-//                        }else{
-//                            warningValueStr = String.valueOf(coreTemperatureWarningDto.getBattery_cell_lowest_temp());
-//                        }
-//
-//                        break;
-//
-//                    case BATTERY_CELL_HIGHEST_TEMP:
-//                        /** 电芯最高温度持续五分钟都大于预警值 TODO 事故 级别 */
-//                        isAccidentLevel = Boolean.TRUE;
-//                        callPhoneWarningTitle = "电池温度持续过高";
-//
-//                        parameter="BATTERY_CELL_HIGHEST_TEMP";
-//
-//                        CoreTemperatureContinuedWarningDto coreTemperatureContinuedWarningDto =
-//                                JSONObject.parseObject(warningValueStr, CoreTemperatureContinuedWarningDto.class);
-//
-//                        warningTypeDesc = CabinetWarningType.get (cabinetWarningDto.getWarning_type ()).getDesc()+"  \n"+
-//                                "电芯最高温度：" + coreTemperatureContinuedWarningDto.getBattery_cell_highest_temp() + "  \n"+
-//                                "持续高温时间（分钟）：" + coreTemperatureContinuedWarningDto.getConstant_high_temp_larger_than_65_time();
-//
-//                        //取电芯最高温作为 阀值 判断
-//                        warningValueStr = String.valueOf(coreTemperatureContinuedWarningDto.getBattery_cell_highest_temp());
-//
-//                        break;
-//
-//                    case BIGGEST_VOLUME_PRESSURE_DIFF_AND_BIGGEST_VOLUME_VALUE:
-//                        /** 最大电池压差大于预警值，并且最大电池电压大于4.25v小于4.3v TODO 高风险 级别 */
-//
-//                        parameter="BIGGEST_VOLUME_PRESSURE_DIFF_AND_BIGGEST_VOLUME_VALUE";
-//
-//                        BiggestVolumePressureDiffDto biggestVolumePressureDiffDto =
-//                                JSONObject.parseObject(warningValueStr, BiggestVolumePressureDiffDto.class);
-//
-//                        warningTypeDesc = CabinetWarningType.get (cabinetWarningDto.getWarning_type ()).getDesc()+"  \n"+
-//                                "最大电池压差(毫伏)：" + biggestVolumePressureDiffDto.getBiggest_volume_pressure_diff() + "  \n"+
-//                                "最大电池电压(毫伏)：" + biggestVolumePressureDiffDto.getBiggest_volume_value();
-//
-//                        //取压差
-//                        warningValueStr = String.valueOf(biggestVolumePressureDiffDto.getBiggest_volume_pressure_diff());
-//
-//                        break;
-//
-//                    case BIGGEST_VOLUME_PRESSURE_DIFF:
-//                        /** 最大电池压差大于预警值 TODO 高风险 级别 */
-//
-//                        parameter="BIGGEST_VOLUME_PRESSURE_DIFF";
-//
-//                        BiggestVolumePressureDiffDto biggestVolumePressureDiffDto2 =
-//                                JSONObject.parseObject(warningValueStr, BiggestVolumePressureDiffDto.class);
-//
-//                        warningTypeDesc = CabinetWarningType.get (cabinetWarningDto.getWarning_type ()).getDesc()+"  \n"+
-//                                "最大电池压差(毫伏)：" + biggestVolumePressureDiffDto2.getBiggest_volume_pressure_diff();
-//
-//                        //取压差
-//                        warningValueStr = String.valueOf(biggestVolumePressureDiffDto2.getBiggest_volume_pressure_diff());
-//
-//                        break;
-//
-//                    case SOC_SUDDEN_CHANGE_RATE:
-//                        /** 压降突变，大于预警百分比 TODO 高风险 级别 */
-//
-//                        parameter="SOC_SUDDEN_CHANGE_RATE";
-//
-//                        SocSuddenChangeRateDto socSuddenChangeRateDto =
-//                                JSONObject.parseObject(warningValueStr, SocSuddenChangeRateDto.class);
-//
-//                        warningTypeDesc = CabinetWarningType.get (cabinetWarningDto.getWarning_type ()).getDesc()+"  \n"+
-//                                "压降突变值(百分比)：" + socSuddenChangeRateDto.getSoc_sudden_change_rate();
-//
-//                        //压降突变值
-//                        warningValueStr = String.valueOf(socSuddenChangeRateDto.getSoc_sudden_change_rate());
-//
-//                        break;
-//
-//                    case SOC_RATE_RISE:
-//                        /** 5分钟内SOC增长小于预警值，且连续3次 TODO 高风险 级别 */
-//
-//                        parameter="SOC_RATE_RISE";
-//
-//                        SocRateRiseDto socRateRiseDto =
-//                                JSONObject.parseObject(warningValueStr, SocRateRiseDto.class);
-//
-//                        warningTypeDesc = CabinetWarningType.get (cabinetWarningDto.getWarning_type ()).getDesc()+"  \n"+
-//                                "SOC5分钟内增长斜率（百分比）：" + socRateRiseDto.getSoc_rate_rise()+" \n"+
-//                                "连续监测次数：" + socRateRiseDto.getConstant_times();
-//
-//                        //SOC5分钟内增长斜率
-//                        warningValueStr = String.valueOf(socRateRiseDto.getSoc_rate_rise());
-//
-//                        break;
-//                }
-//            }
-//
-//
-//            if (StringUtils.isNotEmpty (warningTypeDesc)){
-//                 String warnngType = "警告类型:";
-//                 if (Objects.nonNull (CabinetWarningType.get (cabinetWarningDto.getWarning_type ()))){
-//                     warnngType =warnngType+ CabinetWarningType.get (cabinetWarningDto.getWarning_type ( )).getDesc ();
-//                 }
-//                 SimpleDateFormat simpleFormat = new SimpleDateFormat("yyyy-MM-dd hh:mm:ss");
-//                 String currentTime = simpleFormat.format (new Date ());
-//                 String warnngTypeValue ="站点:"+device.getName ()+"  \n"
-//                         +"时间:"+currentTime+"  \n"
-//                         + warnngType+"  \n"
-//                         + "警告值:"+warningTypeDesc;
-//
-//                 String targetUsers = SysConfigUtils.get(CommonSystemConfig.class).getNoticeCabinet2WarningUserList();
-//                 sendWxMsgService.sendWxNoticeByUser (targetUsers,warnngTypeValue);
-//             }
-//
-//             if (StringUtils.isEmpty (parameter)){
-//                 return false;
-//             }
-//
-//            //根据柜子上报的预警信息类型查找是否有相关的预警配置
-//            EntityWrapper<WarningEarlyConfig> warningEarlyConfigEntityWrapper = new EntityWrapper<>();
-//            warningEarlyConfigEntityWrapper.eq("parameter", parameter)
-//                                            .eq ("is_deleted",DeleteStatus.NOT_DELETED.getCode ())
-//                    .orderBy("number", false);
-//            List<WarningEarlyConfig> warningEarlyConfigList = warningEarlyConfigService.selectList(warningEarlyConfigEntityWrapper);
-//
-//            WarningEarlyConfig warningConfig = null;
-//
-//            //上报的 预警值
-//            double warningValue = Double.parseDouble(warningValueStr);
-//
-//            for (WarningEarlyConfig warningEarlyConfig: warningEarlyConfigList) {
-//                //需查找  0：未处理 and 1：处理中 的 预警信息
-//                Integer msgStatus[] = new Integer[]{WarningMsgStatusEnums.PROCESSING_WAIT.getCode(), WarningMsgStatusEnums.PROCESSING_IN.getCode()};
-//                if (warningEarlyConfig.isReq ()){//大于
-//                    if (warningValue>=warningEarlyConfig.getNumber ()){
-//                        EntityWrapper<WarningEarlyInfo>  warningEarlyInfoEntityWrapper = new EntityWrapper<> ();
-//                        warningEarlyInfoEntityWrapper.eq ("parameter",parameter)
-//                                                        .eq ("warning_id",warningEarlyConfig.getId ())
-//                                                        .eq ("cabinet_mac",cabinetWarningDto.getCabinet_mac ())
-//                                                        .in ("msg_status",msgStatus)
-//                                                        //.gt ("warning_number",warningEarlyConfig.getNumber ())
-//                                                        .last ("limit 1");
-//
-//                        WarningEarlyInfo originWarningInfo = warningEarlyInfoService.selectOne (warningEarlyInfoEntityWrapper);
-//                        //如果 该机器同一个预警 存在 未处理 and 处理中 的预警信息则直接跳出预警，且后续不再执行预警通知动作
-//                        if (Objects.nonNull (originWarningInfo)){
-//                            logger.info("###saveCabinetWaningReport 预警上报-->当前预警还存在未处理或处理中的工单、跳出预警通知...已知预警ID = {}", originWarningInfo.getId());
-//                            continue;
-//                        }
-//                        warningConfig=warningEarlyConfig;
-//                    }
-//                }else {
-//                    if (warningValue<warningEarlyConfig.getNumber ()){
-//                        EntityWrapper<WarningEarlyInfo>  warningEarlyInfoEntityWrapper = new EntityWrapper<> ();
-//                        warningEarlyInfoEntityWrapper.eq ("parameter",parameter)
-//                                .eq ("warning_id",warningEarlyConfig.getId ())
-//                                .eq ("cabinet_mac",cabinetWarningDto.getCabinet_mac ())
-//                                .in ("msg_status",msgStatus)
-//                                //.lt ("warning_number",warningEarlyConfig.getNumber ())
-//                                .last ("limit 1");
-//                        WarningEarlyInfo originWarningInfo = warningEarlyInfoService.selectOne (warningEarlyInfoEntityWrapper);
-//                        if (Objects.nonNull (originWarningInfo)){
-//                            logger.info("###saveCabinetWaningReport 预警上报-->当前预警还存在未处理或处理中的工单、跳出预警通知...已知预警ID = {}", originWarningInfo.getId());
-//                            continue;
-//                        }
-//                        warningConfig=warningEarlyConfig;
-//                    }
-//                }
-//
-//            }
-//
-//            if (Objects.nonNull (warningConfig)){
-//                WarningEarlyInfo warningEarlyInfo = new WarningEarlyInfo ();
-//                warningEarlyInfo.setWarningName(warningConfig.getWarningName());//预警名称
-//                warningEarlyInfo.setWarningId(warningConfig.getId());//预警ID
-//                warningEarlyInfo.setCtime(nowDate);//预警上报的时间，以记录时间为准
-//                warningEarlyInfo.setUtime(nowDate);
-//                warningEarlyInfo.setParameter(warningConfig.getParameter());//参数名称
-//                warningEarlyInfo.setReportNumber(warningValue);//预警上报数值
-//                warningEarlyInfo.setWarningNumber(warningConfig.getNumber());//预警阈值
-//                warningEarlyInfo.setWarningType(warningConfig.getType ());//告警类型  1 硬件  2软件
-//                warningEarlyInfo.setLevel(warningConfig.getLevel());//告警级别
-//                warningEarlyInfo.setSn("--");//设置电池条码
-//
-//
-//                warningEarlyInfo.setOrderNo("--");
-//                warningEarlyInfo.setCabinetMac(device.getMac ());//从dms_battery取柜子Mac
-//                warningEarlyInfo.setCabinetName (device.getName ());
-//                warningEarlyInfo.setProvince (device.getProvince ());
-//                warningEarlyInfo.setCity (device.getCity ());
-//
-//
-//                DeviceLaunchArea deviceLaunchArea = deviceLaunchAreaService.selectById (device.getLaunchAreaId ());
-//                warningEarlyInfo.setAddress(deviceLaunchArea.getAddress ());
-//
-//                EntityWrapper<DmsUserBindCabinet> userBindCabinetEntityWrapper = new EntityWrapper<>();
-//                userBindCabinetEntityWrapper.eq("cabinet_mac", device.getMac ())
-//                        .eq("is_deleted", DeleteStatus.NOT_DELETED.getCode ());
-//                DmsUserBindCabinet userBindCabinet = userBindCabinetService.selectOne(userBindCabinetEntityWrapper);
-//                if (Objects.nonNull (userBindCabinet)){
-//                    DmsUser dmsUser = dmsUserService.selectById (userBindCabinet.getUserId ());
-//                    if (Objects.nonNull (dmsUser)){
-//                        warningEarlyInfo.setCabinetResponsible(dmsUser.getUsername ()); //站点负责人
-//                        warningEarlyInfo.setCabinetResponsibleMobile(dmsUser.getMobile());
-//                        warningEarlyInfo.setDmsUserId(dmsUser.getId());
-//                    }
-//                }
-//
-//                warningEarlyInfo.setInformUser(warningConfig.getInformUser());//额外通知人
-//                warningEarlyInfo.setInformUserMobile(warningConfig.getInformUserMobile());//额外通知人手机号
-//                warningEarlyInfo.setMsgForm(warningConfig.getMsgForm());//消息通知方式 0 全部  1  短信   2 钉钉
-//
-//                warningEarlyInfo.setMsgStatus(WarningMsgStatusEnums.PROCESSING_WAIT.getCode ());//消息处理状态
-//                warningEarlyInfo.setCauses(warningTypeDesc);
-//
-//                String msgResult = "";
-//                if (Objects.nonNull(warningConfig.getMsgForm())) {
-//                    warningEarlyInfo.setIsMsg(1);
-//                    String[] msgForm = warningConfig.getMsgForm().split(",");
-//                    for (String form : msgForm) {// 1  短信   2 钉钉
-//                        if (form.equals("1")) {
-//                            msgResult += warningEarlyInfoService.sendToMobile(warningConfig.getInformUserMobile(), warningEarlyInfo);
-//                        } else if (form.equals("2")) {
-//                            if(StringUtils.isNotEmpty(msgResult)){
-//                                msgResult += " , ";
-//                            }
-//                            msgResult += warningEarlyInfoService.sendToDingTalk(warningEarlyInfo, warningConfig);
-//                        }
-//                    }
-//                }
-//
-//                warningEarlyInfo.setMsgResult(msgResult);
-//                if (Objects.nonNull(msgResult)) {
-//                    warningEarlyInfo.setMsgTime(nowDate);//填充消息通知时间
-//                }
-//                //新增预警记录
-//                warningEarlyInfoService.insert(warningEarlyInfo);
-//
-//                /** 事故级别的、拨打电话 */
-//                if(isAccidentLevel){
-//                    //获取 电话预警人员名单
-//                    List<WarningPhoneCallNoticeConfigDto> phoneCallNoticeList = warningPhoneCallNoticeConfigDao.queryListByCity(device.getCity());
-//                    if(!CollectionUtils.isEmpty(phoneCallNoticeList)){
-//                        WarningPhoneCallNoticeRecord callNoticeRecord = new WarningPhoneCallNoticeRecord();
-//                        for (WarningPhoneCallNoticeConfigDto phoneDto : phoneCallNoticeList){
-//                            try {
-//                                //拨打语音电话To阿里云
-//                                AliyunPhoneCallNoticeResponse callResponse = warningEarlyInfoService.callPhoneToAliyun(warningEarlyInfo,
-//                                        phoneDto.getMobileNo(), callPhoneWarningTitle);
-//                                //复制请求and响应数据
-//                                BeanUtils.copyProperties(callResponse, callNoticeRecord);
-//                                //设置其它数据
-//                                callNoticeRecord.setWarningInfoId(warningEarlyInfo.getId());
-//                                callNoticeRecord.setCtime(new Date());
-//                                callNoticeRecord.setUtime(callNoticeRecord.getCtime());
-//                                //执行 预警电话通知记录 插入
-//                                warningPhoneCallNoticeRecordDao.insert(callNoticeRecord);
-//                            } catch (Exception e) {
-//                                logger.error("###saveCabinetWaningReport 事故级别--拨打语音电话To阿里云--异常  电话 = " +
-//                                        phoneDto.getMobileNo() + ", 预警信息记录ID = " + warningEarlyInfo.getId(),e);
-//                            }
-//                        }
-//                    }
-//                }
-//
-//                //修改预警配置中的预警数量
-//                warningEarlyInfoService.updateByWarningCount(warningEarlyInfo.getWarningId());
-//
-//            }
-//
-//        }
-//
-//        return result;
-//    }
 
 
     /**
      * 根据预警参数 获取到相关预警信息[ 且比较 上报值 与 配置值 是否匹配 ]
-     * 
+     *
      * @Author 胡剑波（Bruce）
      * @Date  2020/5/9 14:06
      * @Param [parameter, reportWarningValueList, reportCabinetMac]
@@ -939,7 +584,7 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
     private WarningEarlyConfig getWarningEarlyConfigAndCompare(String parameter, List<Double> reportWarningValueList,
                                                                String reportCabinetMac) {
         logger.info("###getWarningEarlyConfigAndCompare  根据预警参数 获取到相关预警信息[ 且比较 上报值 与 配置值 是否匹配 ]  " +
-                "入参  parameter = {}, reportWarningValueList = {}, reportCabinetMac = {}",
+                        "入参  parameter = {}, reportWarningValueList = {}, reportCabinetMac = {}",
                 parameter, JSONObject.toJSONString(reportWarningValueList), reportCabinetMac);
 
         if (StringUtils.isEmpty(parameter) || CollectionUtils.isEmpty(reportWarningValueList)) {
