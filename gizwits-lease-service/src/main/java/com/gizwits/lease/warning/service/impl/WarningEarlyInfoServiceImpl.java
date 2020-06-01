@@ -20,6 +20,7 @@ import com.gizwits.lease.common.aliyun.AliyunPhoneCallNoticeResponse;
 import com.gizwits.lease.config.CommonSystemConfig;
 import com.gizwits.lease.constant.OrderStatus;
 import com.gizwits.lease.device.entity.Device;
+import com.gizwits.lease.device.entity.dto.DeviceExtCabinetDto;
 import com.gizwits.lease.device.service.DeviceService;
 import com.gizwits.lease.dms.device.entity.DmsBattery;
 import com.gizwits.lease.dms.device.entity.DmsDepot;
@@ -233,6 +234,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
     @Async(value = "threadPoolTaskExecutor")
     @Override
     public void findWarningBatteryToDmsUser(WarningEarlyBatteryMsgdto batteryMsgdto) {
+        log.info("###findWarningBatteryToDmsUser   电池预警通知   入参 = {}", JSONObject.toJSONString(batteryMsgdto));
         /**
          * 2、匹配预警名称
          * 3、匹配该电池预警记录，有没有已通知
@@ -284,6 +286,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                     earlyInfo.setWarningType(batteryMsgdto.getWarningType());//告警类型  1 硬件  2软件
                     earlyInfo.setLevel(warningEarlyConfig.getLevel());//告警级别
                     earlyInfo.setSn(batteryMsgdto.getSn());//设置电池条码
+                    earlyInfo.setCabinetMac(batteryMsgdto.getCabinetMac());
 
                     //3、查找电池最新状态，有无使用中的订单，没有则查询dms_battery
                     EntityWrapper<OrderBase> orderBaseEntityWrapper = new EntityWrapper<>();
@@ -455,6 +458,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                     earlyInfo.setWarningType(batteryMsgdto.getWarningType());//告警类型  1 硬件  2软件
                     earlyInfo.setLevel(warningEarlyConfig.getLevel());//告警级别
                     earlyInfo.setSn(batteryMsgdto.getSn());//设置电池条码
+                    earlyInfo.setCabinetMac(batteryMsgdto.getCabinetMac());
 
                     //3、查找电池最新状态，有无使用中的订单，没有则查询dms_battery
                     EntityWrapper<OrderBase> orderBaseEntityWrapper = new EntityWrapper<>();
@@ -523,6 +527,13 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                     earlyInfo.setProvince(dmsBattery.getProvince());
                     earlyInfo.setCity(dmsBattery.getCity());
 
+                    if(!StringUtils.isEmpty(dmsBattery.getCabinetMac())){
+                        earlyInfo.setCabinetMac(dmsBattery.getCabinetMac());//从dms_battery取柜子Mac
+                    }
+                    if(dmsBattery.getCabinetDoor()!=null){
+                        earlyInfo.setCabinetIdx(String.valueOf(dmsBattery.getCabinetDoor()));//从dms_battery取单元仓
+                    }
+
                     if (Objects.nonNull(dmsBattery.getUserId()) || Objects.nonNull(dmsBattery.getCabinetMac())) {  //满足柜子Mac和user 一个就进入条件
                         if (Objects.nonNull(dmsBattery.getUserId())) {
                             dmsUser = dmsUserService.selectById(dmsBattery.getUserId());
@@ -531,27 +542,32 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                                 DmsDepot dmsDepot = dmsDepotService.selectById(dmsUser.getDepotId());
                                 address += "-" + dmsDepot.getDepotName();
                             }
+
                         } else {
                             DmsUserBindCabinet dmsUserBindCabinet = dmsUserBindCabinetService.selectOne(
                                     new EntityWrapper<DmsUserBindCabinet>().eq("cabinet_mac", dmsBattery.getCabinetMac()).eq("is_deleted", DeleteStatus.NOT_DELETED.getCode()));
                             if (Objects.nonNull(dmsUserBindCabinet)) {
-                                earlyInfo.setCabinetMac(dmsBattery.getCabinetMac());//从dms_battery取柜子Mac
                                 earlyInfo.setCabinetName(dmsUserBindCabinet.getCabinetName());//从绑定的柜子取柜子名称
-                                earlyInfo.setCabinetIdx(dmsBattery.getCabinetDoor().toString());//从dms_battery取单元仓
-
-//                                earlyInfo.setProvince(dmsBattery.getProvince());
-//                                earlyInfo.setCity(dmsBattery.getCity());
 
                                 dmsUser = dmsUserService.selectById(dmsUserBindCabinet.getUserId());
 
                             } else {
                                 log.error("没有找到对应的柜子绑定库存电池：{}", batteryMsgdto.getSn());
-                                //address += " 柜子未绑定责任人";
                             }
                         }
                     } else {
                         log.error("没有找到对应的DMS电池绑定责任人：{}", batteryMsgdto.getSn());
-                        //address += " 电池未绑定责任人";
+                    }
+
+                    if(StringUtils.isEmpty(earlyInfo.getCabinetName())){
+                        //获取站点名称
+                        DeviceExtCabinetDto deviceExtCabinetDto = deviceService.getCabinetDeviceInfo(earlyInfo.getCabinetMac());
+                        if(deviceExtCabinetDto!=null){
+                            earlyInfo.setCabinetName(deviceExtCabinetDto.getName());
+                            earlyInfo.setProvince(deviceExtCabinetDto.getProvince());
+                            earlyInfo.setCity(deviceExtCabinetDto.getCity());
+                            address = deviceExtCabinetDto.getAddress();
+                        }
                     }
 
                 } else {
@@ -578,7 +594,6 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
             if (Objects.nonNull(dmsUser)) {//填充DMS user 用户信息
                 earlyInfo.setCabinetResponsible(dmsUser.getUsername());
                 earlyInfo.setCabinetResponsibleMobile(dmsUser.getMobile());
-                //earlyInfo.setCabinetResponsibleMobile("15874296334");
                 earlyInfo.setDmsUserId(dmsUser.getId());
             }else{
                 earlyInfo.setCabinetResponsible("未绑定责任人");
