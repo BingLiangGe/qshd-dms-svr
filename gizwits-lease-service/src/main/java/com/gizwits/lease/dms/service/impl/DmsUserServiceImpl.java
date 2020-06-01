@@ -20,6 +20,7 @@ import com.gizwits.lease.device.service.DeviceService;
 import com.gizwits.lease.dms.dao.DmsUserMapper;
 import com.gizwits.lease.dms.device.entity.DmsBattery;
 import com.gizwits.lease.dms.dto.*;
+import com.gizwits.lease.dms.enums.BatteryStatus;
 import com.gizwits.lease.dms.enums.TerminalEnums;
 import com.gizwits.lease.dms.service.IDmsBatteryService;
 import com.gizwits.lease.dms.service.IDmsDepotService;
@@ -147,7 +148,8 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
                 .eq("user_id",user.getId())
                 .eq("is_deleted", IsTrueEnum.FALSE.getCode())));
         // 获取我的电池数
-        tokenDto.setBatteryCount(dmsBatteryService.selectCount(new EntityWrapper<DmsBattery>().eq("user_id",user.getId())));
+        tokenDto.setBatteryCount(dmsBatteryService.selectCount(new EntityWrapper<DmsBattery>().eq("user_id",user.getId())
+                .in("status", new Integer[]{BatteryStatus.OPERATOR.getCode(), BatteryStatus.RETURN_FACTORY.getCode()})));
         return tokenDto;
     }
 

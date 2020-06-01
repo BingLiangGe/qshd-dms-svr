@@ -2767,7 +2767,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         // 总电池数
         int total = selectCount(new EntityWrapper<DmsBattery>()
                 .eq("user_id", userId)
-                .in("status", new Integer[]{BatteryStatus.OPERATOR.getCode(), BatteryStatus.RETURN_FACTORY.getCode()}).ge("utime", "2020-05-01"));
+                .in("status", new Integer[]{BatteryStatus.OPERATOR.getCode(), BatteryStatus.RETURN_FACTORY.getCode()}));
         myBatteryDto.setTotal(total);
 
         //
