@@ -69,6 +69,12 @@ public class DmsBackendUserController extends BaseController {
     }
 
 
+    /**
+     *  DMS入口分析
+     * @param requestObject
+     * @return
+     */
+
     @ApiImplicitParam(paramType = "header", name = Constants.TOKEN_HEADER_NAME)
     @ApiOperation(value = "用户注册", notes = "后台注册用户账号,terminal为0:所有终端,1:小程序账号,2:web 端账号", consumes = "application/json")
     @RequestMapping(value = "/register" ,method = RequestMethod.POST)

@@ -69,6 +69,4 @@ public class DeviceCabinetController extends BaseController {
 
 
 
-
-
 }
