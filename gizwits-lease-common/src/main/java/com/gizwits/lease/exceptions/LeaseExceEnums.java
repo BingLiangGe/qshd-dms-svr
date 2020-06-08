@@ -67,6 +67,7 @@ public enum LeaseExceEnums {
     MOBILE_CODE_ERROR_OR_EXPIRE("1000024", "手机验证码错误或已失效"),
 
 
+
     //2XXXXXX device message
     DEVICE_OFFLINE("2000000","设备离线"),
     DEVICE_DONT_EXISTS("2000001","设备不存在"),
