@@ -69,6 +69,7 @@ public enum LeaseExceEnums {
     MOBILE_NOT_NULL("1000025", "手机号不能为空"),
     MOBILE_NOT_ADD("1000026", "手机号未被添加到管理平台中"),
 
+
     //2XXXXXX device message
     DEVICE_OFFLINE("2000000","设备离线"),
     DEVICE_DONT_EXISTS("2000001","设备不存在"),
