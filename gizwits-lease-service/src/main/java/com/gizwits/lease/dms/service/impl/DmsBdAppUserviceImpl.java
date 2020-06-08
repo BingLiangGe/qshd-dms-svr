@@ -125,7 +125,7 @@ public class DmsBdAppUserviceImpl extends ServiceImpl<DmsUserMapper, DmsUser> im
         }
 
         String msgCode = redisService.getBindMessageCode(mobile);
-        if (!code.equals(msgCode)) {
+        if (!code.equals(msgCode) || "".equals(msgCode) || StringUtils.isBlank(msgCode)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_CODE_ERROR_OR_EXPIRE);
         }
 
