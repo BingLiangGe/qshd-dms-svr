@@ -13,7 +13,6 @@ import com.gizwits.lease.cabinet2warning.dao.Cabinet2WarningDao;
 import com.gizwits.lease.cabinet2warning.dto.*;
 import com.gizwits.lease.cabinet2warning.entity.Cabinet2Warning;
 import com.gizwits.lease.cabinet2warning.service.Cabinet2WarningService;
-import com.gizwits.lease.common.aliyun.AliyunPhoneCallNoticeResponse;
 import com.gizwits.lease.config.CommonSystemConfig;
 import com.gizwits.lease.constant.OrderStatus;
 import com.gizwits.lease.device.entity.Device;
@@ -34,16 +33,13 @@ import com.gizwits.lease.qshd.wx.service.SendWxMsgService;
 import com.gizwits.lease.warning.dao.WarningPhoneCallNoticeConfigDao;
 import com.gizwits.lease.warning.dao.WarningPhoneCallNoticeRecordDao;
 import com.gizwits.lease.warning.dto.WarningEarlyBatteryMsgdto;
-import com.gizwits.lease.warning.dto.WarningPhoneCallNoticeConfigDto;
 import com.gizwits.lease.warning.entity.WarningEarlyConfig;
 import com.gizwits.lease.warning.entity.WarningEarlyInfo;
-import com.gizwits.lease.warning.entity.WarningPhoneCallNoticeRecord;
 import com.gizwits.lease.warning.service.WarningEarlyConfigService;
 import com.gizwits.lease.warning.service.WarningEarlyInfoService;
 import org.apache.commons.collections.CollectionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -530,34 +526,6 @@ public class Cabinet2WarningServiceImpl extends ServiceImpl<Cabinet2WarningDao, 
                 }
                 //新增预警记录
                 warningEarlyInfoService.insert(warningEarlyInfo);
-
-                /** 拨打电话 */
-                if(call){
-                    //获取 电话预警人员名单
-                    List<WarningPhoneCallNoticeConfigDto> phoneCallNoticeList = warningPhoneCallNoticeConfigDao.queryListByCity(device.getCity());
-                    if(!CollectionUtils.isEmpty(phoneCallNoticeList)){
-                        WarningPhoneCallNoticeRecord callNoticeRecord = null;
-                        for (WarningPhoneCallNoticeConfigDto phoneDto : phoneCallNoticeList){
-                            try {
-                                callNoticeRecord = new WarningPhoneCallNoticeRecord();
-                                //拨打语音电话To阿里云
-                                AliyunPhoneCallNoticeResponse callResponse = warningEarlyInfoService.callPhoneToAliyun(warningEarlyInfo,
-                                        phoneDto.getMobileNo(), callPhoneWarningTitle);
-                                //复制请求and响应数据
-                                BeanUtils.copyProperties(callResponse, callNoticeRecord);
-                                //设置其它数据
-                                callNoticeRecord.setWarningInfoId(warningEarlyInfo.getId());
-                                callNoticeRecord.setCtime(new Date());
-                                callNoticeRecord.setUtime(callNoticeRecord.getCtime());
-                                //执行 预警电话通知记录 插入
-                                warningPhoneCallNoticeRecordDao.insert(callNoticeRecord);
-                            } catch (Exception e) {
-                                logger.error("###saveCabinetWaningReport 事故级别--拨打语音电话To阿里云--异常  电话 = " +
-                                        phoneDto.getMobileNo() + ", 预警信息记录ID = " + warningEarlyInfo.getId(),e);
-                            }
-                        }
-                    }
-                }
 
                 //修改预警配置中的预警数量
                 warningEarlyInfoService.updateByWarningCount(warningEarlyInfo.getWarningId());
