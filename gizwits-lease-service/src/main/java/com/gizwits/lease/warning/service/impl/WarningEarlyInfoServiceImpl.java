@@ -1,22 +1,15 @@
 package com.gizwits.lease.warning.service.impl;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.aliyuncs.DefaultAcsClient;
-import com.aliyuncs.IAcsClient;
-import com.aliyuncs.dyvmsapi.model.v20170525.SingleCallByTtsRequest;
-import com.aliyuncs.dyvmsapi.model.v20170525.SingleCallByTtsResponse;
-import com.aliyuncs.profile.DefaultProfile;
-import com.aliyuncs.profile.IClientProfile;
 import com.baomidou.mybatisplus.mapper.EntityWrapper;
 import com.baomidou.mybatisplus.plugins.Page;
 import com.baomidou.mybatisplus.service.impl.ServiceImpl;
-import com.gizwits.boot.api.SmsApi;
+import com.gizwits.boot.base.ResponseObject;
 import com.gizwits.boot.dto.Pageable;
 import com.gizwits.boot.enums.DeleteStatus;
-import com.gizwits.boot.utils.JsonUtil;
 import com.gizwits.boot.utils.SysConfigUtils;
 import com.gizwits.lease.boliwei.BoliweiCtrlService;
-import com.gizwits.lease.common.aliyun.AliyunPhoneCallNoticeResponse;
 import com.gizwits.lease.config.CommonSystemConfig;
 import com.gizwits.lease.constant.OrderStatus;
 import com.gizwits.lease.device.entity.Device;
@@ -34,35 +27,32 @@ import com.gizwits.lease.dms.service.IDmsUserBindCabinetService;
 import com.gizwits.lease.dms.service.IDmsUserService;
 import com.gizwits.lease.dms.user.entity.DmsUser;
 import com.gizwits.lease.dms.user.entity.DmsUserBindCabinet;
-import com.gizwits.lease.enums.SmsCodeMsgEnums;
-import com.gizwits.lease.enums.SmsPlatform;
 import com.gizwits.lease.enums.WarningEarlyLevelEnum;
 import com.gizwits.lease.order.entity.OrderBase;
 import com.gizwits.lease.order.service.OrderBaseService;
 import com.gizwits.lease.redis.RedisService;
-import com.gizwits.lease.util.*;
+import com.gizwits.lease.util.CommonUtil;
+import com.gizwits.lease.util.HttpUtils;
 import com.gizwits.lease.warning.dao.WarningEarlyConfigDao;
 import com.gizwits.lease.warning.dao.WarningEarlyInfoDao;
-import com.gizwits.lease.warning.dto.WarningEarlyBatteryMsgdto;
-import com.gizwits.lease.warning.dto.WarningEarlyInfoLevelDto;
-import com.gizwits.lease.warning.dto.WarningEarlyInfoListDto;
-import com.gizwits.lease.warning.dto.WarningEarlyInfoQueryDto;
+import com.gizwits.lease.warning.dao.WarningPhoneCallNoticeConfigDao;
+import com.gizwits.lease.warning.dto.*;
 import com.gizwits.lease.warning.entity.WarningEarlyBatteryGizwitsInfo;
 import com.gizwits.lease.warning.entity.WarningEarlyConfig;
 import com.gizwits.lease.warning.entity.WarningEarlyInfo;
 import com.gizwits.lease.warning.service.WarningEarlyConfigService;
 import com.gizwits.lease.warning.service.WarningEarlyInfoService;
 import com.google.gson.Gson;
-import com.google.gson.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Hex;
 import org.apache.commons.collections.CollectionUtils;
-import org.apache.commons.collections.map.HashedMap;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestTemplate;
 
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -103,11 +93,11 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
     @Autowired
     private BoliweiCtrlService boliweiCtrlService;
 
+    @Autowired
+    private RestTemplate restTemplate;
 
-    /** 阿里云-语音服务 产品名称:云通信语音API产品,开发者无需替换 */
-    static final String aliyun_product = "Dyvmsapi";
-    /** 阿里云-语音服务 产品域名,开发者无需替换 */
-    static final String aliyun_domain = "dyvmsapi.aliyuncs.com";
+    @Autowired
+    private WarningPhoneCallNoticeConfigDao warningPhoneCallNoticeConfigDao;
 
 
     /**
@@ -315,9 +305,11 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                         String[] msgForm = warningEarlyConfig.getMsgForm().split(",");
                         for (String form : msgForm) {// 1  短信   2 钉钉
                             if (form.equals("1")) {
-                                msgResult += sendToMobile(warningEarlyConfig.getInformUserMobile(), earlyInfo);
+                                msgResult += this.sendToMobile(warningEarlyConfig.getInformUserMobile(), earlyInfo);
                             } else if (form.equals("2")) {
-                                msgResult += sendToDingTalk(earlyInfo, warningEarlyConfig, batteryMsgdto.getParameter());
+                                msgResult += this.sendToDingTalk(earlyInfo, warningEarlyConfig, batteryMsgdto.getParameter());
+                            }else if(form.equals("3")){
+                                msgResult += this.callPhoneToAliyun(earlyInfo);
                             }
                         }
                     }
@@ -487,9 +479,11 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                         String[] msgForm = warningEarlyConfig.getMsgForm().split(",");
                         for (String form : msgForm) {// 1  短信   2 钉钉
                             if (form.equals("1")) {
-                                msgResult += sendToMobile(warningEarlyConfig.getInformUserMobile(), earlyInfo);
+                                msgResult += this.sendToMobile(warningEarlyConfig.getInformUserMobile(), earlyInfo);
                             } else if (form.equals("2")) {
-                                msgResult += sendToDingTalk(earlyInfo, warningEarlyConfig, batteryMsgdto.getParameter());
+                                msgResult += this.sendToDingTalk(earlyInfo, warningEarlyConfig, batteryMsgdto.getParameter());
+                            }else if(form.equals("3")){
+                                msgResult += this.callPhoneToAliyun(earlyInfo);
                             }
                         }
                     }
@@ -608,7 +602,7 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
 
             earlyInfo.setAddress(address);
         } catch (Exception ex) {
-            log.error("查询责任人信息异常：{}", ex);
+            log.error("查询责任人信息异常", ex);
         }
         return earlyInfo;
     }
@@ -661,24 +655,9 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
      * @return
      */
     public String sendToMobile(String inFormUserMobile, WarningEarlyInfo earlyInfo) {
-        String apiKey = SysConfigUtils.get(CommonSystemConfig.class).getMessageApiKey();
-        String time = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(earlyInfo.getCtime());
-        String result = "";
         String msgResult = "短信推送：";
 
-//        /**
-//         * 【{预警标题}】{级别}：{预警时间}，{设备编码}{参数}{条件}{阈值}，请及时处理！
-//         */
-//        String thawText = "[{" + earlyInfo.getWarningName() + "}]{" + WarningEarlyLevelEnum.get(earlyInfo.getLevel()).getDesc() + "}：{" +
-//                time + "}，{" + earlyInfo.getSn() + "}{" + earlyInfo.getCauses() + "}{测试条件}{测试阀值}，请及时处理！";
-
-        /**
-         *  3:云信短信高触发  预警短信模板
-         *
-         * #level#预警通知！#site#站，发生#warning#预警，请立刻处理。
-         **/
-        String thawText = "#level#预警通知！#site#站，发生#warning#预警，请立刻处理。";
-
+        //发送的手机号
         List<String> listMobile = new ArrayList<>();
         if (Objects.nonNull(earlyInfo.getCabinetResponsibleMobile())) {
             listMobile.add(earlyInfo.getCabinetResponsibleMobile());//添加柜子处理人的电话
@@ -691,45 +670,60 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                 }
             }
         }
-        if(!CollectionUtils.isEmpty(listMobile)){
-            try {
-                Map<String, String> params = new HashedMap();
-                params.put("level", WarningEarlyLevelEnum.get(earlyInfo.getLevel()).getDesc() + " ");
-                params.put("site", earlyInfo.getCabinetName());
-                params.put("warning", earlyInfo.getWarningName());
 
-                String msgPlatform = SysConfigUtils.get(CommonSystemConfig.class).getMessagePlatform();
-                for (String mobile : listMobile) {
-                    if (SmsPlatform.YUNPIAN.getCode().equals(msgPlatform)) {
-                        result = SmsApi.sendSms(apiKey, thawText, mobile, params);
-                    } else if (SmsPlatform.HONELIAN.getCode().equals(msgPlatform)) {
-                        result = SmsUtils.sendSms(apiKey, thawText, mobile, params);
-                    } else if (SmsPlatform.YUNXIN.getCode().equals(msgPlatform)) {
-                        result = YunXinSmsUtils.sendSms(thawText, mobile, params);
-                    }else if (SmsPlatform.RUOFENG.getCode().equals(msgPlatform)){
-                        RuoFengSmsUtils.sendSms(thawText, mobile, params);
-                    }
-                    if (Objects.nonNull(SmsCodeMsgEnums.get(result))) {
-                        msgResult += mobile + "[" + SmsCodeMsgEnums.get(result).getDesc() + "],";
-                    } else {
-                        msgResult += mobile + "[未匹配到发送结果]，";
-                    }
-                }
-            } catch (Exception ex) {
-                msgResult += ex.getMessage() + "，";
-                log.error("###sendToMobile 短信发送异常：" + ex.getMessage() + "{}", ex);
-            }
-        }else{
-            msgResult += "无通知对象，";
-            log.error("###sendToMobile 短信发送失败  无短信通知对象、即无手机号码可发");
+        if(CollectionUtils.isEmpty(listMobile)){
+            return msgResult+"没有可通知的手机号码 ";
         }
 
-        return msgResult.substring(0, msgResult.length() - 1);
+        String cabinet = StringUtils.isEmpty(earlyInfo.getCabinetName()) ? "--" : earlyInfo.getCabinetName()
+                + (StringUtils.isEmpty(earlyInfo.getCabinetIdx()) ? "" : " - " + earlyInfo.getCabinetIdx() + "号仓");
+
+        //{$var}预警通知！{$var}发生{$var}预警，请立刻处理。
+        //预警短信模板变量
+        List<String> params = new ArrayList<>();
+        params.add(WarningEarlyLevelEnum.get(earlyInfo.getLevel()).getDesc()+" ");
+        params.add(cabinet+" ");
+        params.add(earlyInfo.getWarningName());
+
+        //短信发送参数
+        JSONObject sendMsgParamDTO = new JSONObject();
+        sendMsgParamDTO.put("type", "6");//6=预警通知
+        sendMsgParamDTO.put("mobileList", listMobile);
+        sendMsgParamDTO.put("params", params);
+        sendMsgParamDTO.put("source", "dms_warning_notice");
+        //获取消息服务-短信发送接口地址
+        String msgUrl = SysConfigUtils.get(CommonSystemConfig.class).getMessageServerHost();
+        msgUrl += "/message-server/sendSmsMsg";
+        log.info("###sendToMobile  发送短信消息至消息服务   入参 = "+JSONObject.toJSONString(sendMsgParamDTO));
+        ResponseEntity<ResponseObject> sendResult= restTemplate.postForEntity(msgUrl, sendMsgParamDTO, ResponseObject.class);
+        log.info("###sendToMobile  发送短信消息至消息服务   出参 = "+JSONObject.toJSONString(sendResult));
+        if(sendResult!=null && sendResult.getBody() != null && "0".equals(sendResult.getBody().getCode())){
+            //发送成功
+            msgResult += "发送成功 ";
+        }else{
+            if(sendResult!=null && sendResult.getBody() != null){
+                msgResult += sendResult.getBody().getMessage();
+            }else{
+                msgResult += "发送失败 ";
+            }
+        }
+        msgResult = msgResult.length() > 200 ? msgResult.substring(0, 200) : msgResult;
+        return msgResult;
     }
 
+    /**
+     * 推送消息至 钉钉
+     *
+     * @Author 胡剑波（Bruce）
+     * @Date  2020/06/09 17:28
+     * @param earlyInfo
+     * @param earlyConfig
+     * @param parameter
+     * @return java.lang.String
+     **/
     public String sendToDingTalk(WarningEarlyInfo earlyInfo, WarningEarlyConfig earlyConfig, String parameter) {
         String time = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(earlyInfo.getCtime());
-        String msg = "";
+        String msg = "钉钉推送：";
         String cabinet = StringUtils.isEmpty(earlyInfo.getCabinetName()) ? "--" : earlyInfo.getCabinetName() + (StringUtils.isEmpty(earlyInfo.getCabinetIdx()) ? "" : " - " + earlyInfo.getCabinetIdx() + "号仓");
         String addres = StringUtils.isEmpty(earlyInfo.getAddress()) ? "" : earlyInfo.getAddress();
         String city = StringUtils.isEmpty(earlyInfo.getProvince()) ? "" : earlyInfo.getProvince() + (StringUtils.isEmpty(earlyInfo.getCity()) ? "" : earlyInfo.getCity());
@@ -786,135 +780,139 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
         content.append("-------------------------").append("\n");
         content.append("原因：").append(StringUtils.isEmpty(earlyInfo.getCauses()) ? "--" : earlyInfo.getCauses().replaceAll("\\n", " "));
 
-
-        //构建钉钉消息报文
-        JSONObject textMsg = new JSONObject();
-        textMsg.put("msgtype", "text");
+        //消息内容
         JSONObject jsonContent = new JSONObject();
         jsonContent.put("content", content.toString());
-        textMsg.put("text", jsonContent);
+        JSONArray jsonArr = new JSONArray();
+        jsonArr.add(jsonContent);
 
         try {
             String pushType = SysConfigUtils.get(CommonSystemConfig.class).getPushTodingdingType();
             String url = HttpUtils.WEBHOOK_TOKEN_TEST;
-            if ("prod".equals(pushType)) {
-                //判断配置消息URL是否有填写，没有填写则推送默认群
-                if (StringUtils.isEmpty(earlyConfig.getMsgUrl())) {
-                    //没有填写，取默认配置
-                    url = SysConfigUtils.get(CommonSystemConfig.class).getPushDDBatteryInfoWarningEarly();
-                } else {
-                    if (earlyConfig.getMsgUrl().length() > 5) {
-                        url = earlyConfig.getMsgUrl();
-                    }else{
-                        //长度不够也取默认配置
-                        url = SysConfigUtils.get(CommonSystemConfig.class).getPushDDBatteryInfoWarningEarly();
-                    }
-
+            if(!StringUtils.isEmpty(fire)){
+                //高温电池预警推送群
+                if ("prod".equals(pushType)) {
+                    url = SysConfigUtils.get(CommonSystemConfig.class).getDmsHighTempWarningDDUrl();
+                }else{
+                    url = SysConfigUtils.get(CommonSystemConfig.class).getPushDDForTestUrl();
                 }
-            } else {
-                url = SysConfigUtils.get(CommonSystemConfig.class).getPushDDForTestUrl();
+            }else{
+                //普通预警推送群
+                if ("prod".equals(pushType)) {
+                    //判断配置消息URL是否有填写，没有填写则推送默认群
+                    if (StringUtils.isEmpty(earlyConfig.getMsgUrl())) {
+                        //没有填写，取默认配置
+                        url = SysConfigUtils.get(CommonSystemConfig.class).getPushDDBatteryInfoWarningEarly();
+                    } else {
+                        if (earlyConfig.getMsgUrl().length() > 5) {
+                            url = earlyConfig.getMsgUrl();
+                        }else{
+                            //长度不够也取默认配置
+                            url = SysConfigUtils.get(CommonSystemConfig.class).getPushDDBatteryInfoWarningEarly();
+                        }
+                    }
+                } else {
+                    url = SysConfigUtils.get(CommonSystemConfig.class).getPushDDForTestUrl();
+                }
             }
             if (StringUtils.isEmpty(url)) {
-                return "没有配置推送地址";
+                return "没有配置推送地址 ";
             }
-            log.info("###sendToDingTalk  推送钉钉消息  url = {}, textMsg = {}", url, textMsg.toJSONString());
-            msg = HttpUtils.sendPushMes(url, textMsg.toJSONString());
+
+            //消息参数
+            JSONObject sendMsgParamDTO = new JSONObject();
+            sendMsgParamDTO.put("type", "1");//1=文本消息
+            sendMsgParamDTO.put("url", url);
+            sendMsgParamDTO.put("content", jsonArr);
+            sendMsgParamDTO.put("source", "dms_warning_notice");
+            //获取消息服务-短信发送接口地址
+            String msgUrl = SysConfigUtils.get(CommonSystemConfig.class).getMessageServerHost();
+            msgUrl += "/message-server/sendDingDingMsg";
+            log.info("###sendToDingTalk  发送钉钉消息至消息服务   入参 = "+JSONObject.toJSONString(sendMsgParamDTO));
+            ResponseEntity<ResponseObject> sendResult= restTemplate.postForEntity(msgUrl, sendMsgParamDTO, ResponseObject.class);
+            log.info("###sendToDingTalk  发送钉钉消息至消息服务   出参 = "+JSONObject.toJSONString(sendResult));
+            if(sendResult!=null && sendResult.getBody() != null && "0".equals(sendResult.getBody().getCode())){
+                //发送成功
+                msg += "发送成功 ";
+            }else{
+                if(sendResult!=null && sendResult.getBody() != null){
+                    msg += sendResult.getBody().getMessage();
+                }else{
+                    msg += "发送失败 ";
+                }
+            }
         } catch (Exception e) {
             log.error("###sendToDingTalk  推送钉钉消息  异常", e);
         }
-        log.info("###sendToDingTalk  推送钉钉消息  result = "+ JSONObject.toJSONString(msg));
-
-        JsonObject jsonObject = JsonUtil.getJsonObject(msg);//{"errcode":0,"errmsg":"ok"}
-        String code = JsonUtil.getString(jsonObject, "errcode");
-        String detail = JsonUtil.getString(jsonObject, "errmsg");
-        return "钉钉推送：[" + code + " , " + detail + "]";
+        msg = msg.length() > 200 ? msg.substring(0, 200) : msg;
+        return msg;
     }
 
 
 
     /**
-     * 拨打语音电话To阿里云
+     * 语音通知
      *
      * @Author 胡剑波（Bruce）
-     * @Date  2020/5/7 20:39
-     * @Param [earlyInfo, calledNumber 被叫号码, warning 预警名称，如：电池温度过高]
-     * @return com.gizwits.lease.common.aliyun.AliyunPhoneCallNoticeResponse
+     * @Date  2020/06/09 16:13
+     * @param earlyInfo
+     * @return java.lang.String
      **/
-    public AliyunPhoneCallNoticeResponse callPhoneToAliyun(WarningEarlyInfo earlyInfo,
-                                                           String calledNumber, String warning){
-        log.info("###callPhoneToAliyun 拨打语音电话To阿里云 入参  earlyInfo = {}, 被叫号码 = {}, 预警名称 = {}",
-                JSONObject.toJSONString(earlyInfo), calledNumber, warning);
-        AliyunPhoneCallNoticeResponse response = new AliyunPhoneCallNoticeResponse();
-        try {
-            long stime = System.currentTimeMillis();
+     private String callPhoneToAliyun(WarningEarlyInfo earlyInfo){
+        String msg = "拨打电话：";
 
-            //超时时间
-            System.setProperty("sun.net.client.defaultConnectTimeout", "10000");
-            System.setProperty("sun.net.client.defaultReadTimeout", "10000");
-
-
-            //阿里云 AK 秘钥信息
-            String aliyunAccessKeyId = SysConfigUtils.get(CommonSystemConfig.class).getAliyunAccessKeyId();
-            String aliyunAccessKeySecret = SysConfigUtils.get(CommonSystemConfig.class).getAliyunAccessKeySecret();
-
-
-            //初始化acsClient,暂不支持region化
-            IClientProfile profile = DefaultProfile.getProfile("cn-hangzhou", aliyunAccessKeyId, aliyunAccessKeySecret);
-            DefaultProfile.addEndpoint("cn-hangzhou", "cn-hangzhou", aliyun_product, aliyun_domain);
-            IAcsClient acsClient = new DefaultAcsClient(profile);
-
-            //组装请求对象-具体描述见控制台-文档部分内容
-            SingleCallByTtsRequest request = new SingleCallByTtsRequest();
-
-            //必填-被叫显号,可在语音控制台中找到所购买的显号
-            String calledShowNumber = SysConfigUtils.get(CommonSystemConfig.class).getAliyunVoiceServicesCalledShowNumber();
-            request.setCalledShowNumber(calledShowNumber);
-
-            //必填-被叫号码
-            request.setCalledNumber(calledNumber);
-
-            //必填-Tts模板ID
-            String ttsCode = SysConfigUtils.get(CommonSystemConfig.class).getAliyunVoiceServicesTtsCode();
-            request.setTtsCode(ttsCode);
-
-            //可选-音量 取值范围 0--200
-            request.setVolume(200);
-
-            //可选-播放次数（最多3次）
-            request.setPlayTimes(3);
-
-            //填入模板变量值
-            JSONObject ttsParam = new JSONObject();
-            ttsParam.put("site", earlyInfo.getCabinetName());//站点名称
-            ttsParam.put("warning", warning);//警告类型
-
-            //可选-当模板中存在变量时需要设置此值
-            request.setTtsParam(ttsParam.toJSONString());
-
-            //可选-外部扩展字段,此ID将在回执消息中带回给调用方
-            request.setOutId(null);
-
-            //复制请求数据
-            BeanUtils.copyProperties(request, response);
-
-            //此处可能会抛出异常，注意catch
-            SingleCallByTtsResponse acsResponse = acsClient.getAcsResponse(request);
-
-            //复制响应数据
-            response.setCode(acsResponse.getCode());
-            response.setMessage(acsResponse.getMessage());
-            response.setRequestId(acsResponse.getRequestId());
-            response.setCallId(acsResponse.getCallId());
-
-            long etime = System.currentTimeMillis();
-            log.info("###callPhoneToAliyun 拨打语音电话To阿里云 出参 = {},  单次耗时 = {}/毫秒",
-                    JSONObject.toJSONString(response),  (etime-stime));
-        } catch (Exception e) {
-            log.error("###callPhoneToAliyun 拨打语音电话To阿里云 异常 ", e);
-            response.setCode("SYS_ERROR");
-            response.setMessage(e.getMessage());
+        Device device = deviceService.getDeviceByMac (earlyInfo.getCabinetMac());
+        if (Objects.isNull ( device)){
+            return msg +"没有找到设备信息 ";
         }
-        return response;
+
+        //获取地区通知人员名单
+        List<WarningPhoneCallNoticeConfigDto> phoneCallNoticeList = warningPhoneCallNoticeConfigDao.queryListByCity(device.getCity());
+        if(CollectionUtils.isEmpty(phoneCallNoticeList)){
+            return msg + device.getCity() + "没有配置电话通知人员名单 ";
+        }
+
+        String cabinet = device.getName();
+        if(cabinet.lastIndexOf("站") == (cabinet.length()-1) ){
+            //最后一个字符是站的、去掉
+            cabinet = cabinet.substring(0, cabinet.length()-1);
+        }
+
+        List<String> mobileList = new ArrayList<>();
+        phoneCallNoticeList.forEach(dto -> {
+            mobileList.add(dto.getMobileNo());
+        });
+
+        //骑士换电紧急预警通知！${site}站，发生${warning}预警，请立刻处理。
+        //预警模板变量
+         Map<String, String> params = new HashMap<>();
+         params.put("site", cabinet);
+         params.put("warning", earlyInfo.getWarningName());
+
+        //消息参数
+        JSONObject sendMsgParamDTO = new JSONObject();
+        sendMsgParamDTO.put("type", "1");//1：预警通知
+        sendMsgParamDTO.put("mobileList", mobileList);
+        sendMsgParamDTO.put("params", params);
+        sendMsgParamDTO.put("source", "dms_warning_notice");
+        //获取消息服务-语音发送接口地址
+        String msgUrl = SysConfigUtils.get(CommonSystemConfig.class).getMessageServerHost();
+        msgUrl += "/message-server/sendVoicePhone";
+        log.info("###sendToDingTalk  发送语音消息至消息服务   入参 = "+JSONObject.toJSONString(sendMsgParamDTO));
+        ResponseEntity<ResponseObject> sendResult= restTemplate.postForEntity(msgUrl, sendMsgParamDTO, ResponseObject.class);
+        log.info("###sendToDingTalk  发送语音消息至消息服务   出参 = "+JSONObject.toJSONString(sendResult));
+        if(sendResult!=null && sendResult.getBody() != null && "0".equals(sendResult.getBody().getCode())){
+            //发送成功
+            msg += "发送成功 ";
+        }else{
+            if(sendResult!=null && sendResult.getBody() != null){
+                msg += sendResult.getBody().getMessage();
+            }else{
+                msg += "发送失败 ";
+            }
+        }
+        msg = msg.length() > 200 ? msg.substring(0, 200) : msg;
+        return msg;
     }
 
 
