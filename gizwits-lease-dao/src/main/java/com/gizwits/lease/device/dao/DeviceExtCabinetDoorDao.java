@@ -27,4 +27,6 @@ public interface DeviceExtCabinetDoorDao extends BaseMapper<DeviceExtCabinetDoor
 
     List<DeviceExtCabinetDoor> getDoorBarcode();
 
+    int updateReasonIsNull(DeviceExtCabinetDoor deviceExtCabinetDoor);
+
 }

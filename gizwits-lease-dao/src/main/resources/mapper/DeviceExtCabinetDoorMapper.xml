@@ -101,4 +101,8 @@
 		SELECT * FROM device_ext_cabinet_door WHERE utime <![CDATA[ < ]]> '2019-12-11 23:59:59' and barsn != '--' and barsn != '有电池,无法读取条码!' and barsn is not null and barsn != '' and barsn != '---'
 	</select>
 
+	<update id="updateReasonIsNull">
+		UPDATE device_ext_cabinet_door SET reason = NULL,utime = NOW() WHERE mac = #{mac} AND serial = #{serial} AND is_deleted = 0
+	</update>
+
 </mapper>
