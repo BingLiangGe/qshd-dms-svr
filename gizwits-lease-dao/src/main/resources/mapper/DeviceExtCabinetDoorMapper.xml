@@ -105,4 +105,8 @@
 		UPDATE device_ext_cabinet_door SET reason = NULL,utime = NOW() WHERE mac = #{mac} AND serial = #{serial} AND is_deleted = 0
 	</update>
 
+	<select id="getDeviceExtCabinetDoorByMacAndDoor" resultType="com.gizwits.lease.device.entity.DeviceExtCabinetDoor">
+		SELECT * FROM device_ext_cabinet_door WHERE mac = #{mac} and serial = #{serial} and is_deleted = 0
+	</select>
+
 </mapper>

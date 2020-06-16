@@ -29,4 +29,6 @@ public interface DeviceExtCabinetDoorDao extends BaseMapper<DeviceExtCabinetDoor
 
     int updateReasonIsNull(DeviceExtCabinetDoor deviceExtCabinetDoor);
 
+    DeviceExtCabinetDoor getDeviceExtCabinetDoorByMacAndDoor(DeviceExtCabinetDoor deviceExtCabinetDoor);
+
 }
