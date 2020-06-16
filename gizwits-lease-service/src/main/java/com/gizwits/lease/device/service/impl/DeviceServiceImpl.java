@@ -2665,9 +2665,11 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
                 decd.setMac(cabinetMac);
                 decd.setSerial(deviceExtCabinetDoorDto.getSerial());
                 decd.setIsDeleted(DeleteStatus.NOT_DELETED.getCode());
-                DeviceExtCabinetDoor queryDoor = deviceExtCabinetDoorDao.selectOne(decd);
-                deviceExtCabinetDoorDao.updateReasonIsNull(queryDoor);
-                logger.info("update deviceExtCabinetDoor Enable reason is null，mac:{},doorId:{}", cabinetMac, deviceExtCabinetDoorDto.getSerial());
+                DeviceExtCabinetDoor queryDoor = deviceExtCabinetDoorDao.getDeviceExtCabinetDoorByMacAndDoor(decd);
+                if(Objects.nonNull(queryDoor)){
+                    deviceExtCabinetDoorDao.updateReasonIsNull(queryDoor);
+                    logger.info("update deviceExtCabinetDoor Enable reason is null，mac:{},doorId:{}", cabinetMac, deviceExtCabinetDoorDto.getSerial());
+                }
 
             }
 
