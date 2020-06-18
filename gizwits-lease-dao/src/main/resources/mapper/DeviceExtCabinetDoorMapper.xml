@@ -102,7 +102,7 @@
 	</select>
 
 	<update id="updateReasonIsNull">
-		UPDATE device_ext_cabinet_door SET reason = NULL,utime = NOW() WHERE mac = #{mac} AND serial = #{serial} AND is_deleted = 0
+		UPDATE device_ext_cabinet_door SET reason = NULL,door_enable = 0,utime = NOW() WHERE mac = #{mac} AND serial = #{serial} AND is_deleted = 0
 	</update>
 
 	<select id="getDeviceExtCabinetDoorByMacAndDoor" resultType="com.gizwits.lease.device.entity.DeviceExtCabinetDoor">
