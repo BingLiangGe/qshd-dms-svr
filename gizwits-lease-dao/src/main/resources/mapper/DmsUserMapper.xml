@@ -30,6 +30,10 @@
         SELECT name merchantName,id agentOrOperatorId,0 type FROM agent WHERE is_deleted = 0
         UNION
         SELECT name merchantName,id agentOrOperatorId,1 type FROM operator WHERE is_deleted = 0
+        UNION
+        SELECT supplier_name merchantName,id agentOrOperatorId,2 type FROM dms_supplier WHERE type = 1
+        UNION
+        SELECT supplier_name merchantName,id agentOrOperatorId,3 type FROM dms_supplier WHERE type = 2
     </select>
     <select id="getDBList" resultType="com.gizwits.lease.dms.dto.DmsDBUserDto">
         SELECT d.id,d.username,d.mobile,
