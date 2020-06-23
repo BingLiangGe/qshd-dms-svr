@@ -533,7 +533,7 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 
     @Override
     public List<DmsUserDropDownBoxDto> getAgentOrOperatorList() {
-        /**type 0 代理商 1 运营商 */
+        /**type 0 代理商 1 运营商 2 供应商 3 租赁商 */
         List<DmsUserDropDownBoxDto> list = dmsUserSysDao.getAgentOrOperatorList();
         return list;
     }
