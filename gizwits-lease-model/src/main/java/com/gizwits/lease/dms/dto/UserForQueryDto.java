@@ -16,7 +16,7 @@ import java.util.Date;
 @Data
 public class UserForQueryDto {
 
-    private Integer userId;
+    private String userId;
 
     private String userName;
 
