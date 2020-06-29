@@ -174,6 +174,7 @@ public class DmsBatteryWarningController extends BaseController {
     @ApiOperation(value = "接收电池推送过来的预警信息", notes = "预警信息通知", consumes = "application/json")
     @PostMapping("/warningInfoMsgBattery")
     public ResponseObject<String> warningInfoMsgBattery(@RequestBody @Valid String requestObject) {
+        log.info("###warningInfoMsgBattery  接收电池推送过来的预警信息  入参 = {}", requestObject);
         WarningEarlyBatteryMsgdto batteryMsgdto=null;
         try{
             batteryMsgdto = JSONObject.parseObject(requestObject.trim(), WarningEarlyBatteryMsgdto.class);

@@ -35,6 +35,7 @@ import com.gizwits.lease.device.cabinet2.*;
 import com.gizwits.lease.device.cabinet2.ota.dto.RemoteControllerAndrCabinetDto;
 import com.gizwits.lease.device.dao.DeviceDao;
 import com.gizwits.lease.device.dao.DeviceExtBatteryDao;
+import com.gizwits.lease.device.dao.DeviceExtCabinetDoorDao;
 import com.gizwits.lease.device.dto.CtrlDoorChargeParam;
 import com.gizwits.lease.device.dto.DeviceBarcodeFeedbackDto;
 import com.gizwits.lease.device.dto.DeviceCommandLogDto;
@@ -247,6 +248,9 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
 
     @Autowired
     private CabinetControlLogUtil cabinetControlLogUtil;
+
+    @Autowired
+    DeviceExtCabinetDoorDao deviceExtCabinetDoorDao;
 
     @Override
     public Integer countDeviceByProductId(Integer productId) {
@@ -2655,6 +2659,18 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
                 operationRecord.setSerial(deviceExtCabinetDoorDto.getDoors().get(0).getIdx());
                 operationRecord.setUserName(currentUser.getUsername());
                 operationRecordService.insert(operationRecord);
+
+                //  device_ext_cabinet_door reason is null
+                DeviceExtCabinetDoor decd = new DeviceExtCabinetDoor();
+                decd.setMac(cabinetMac);
+                decd.setSerial(deviceExtCabinetDoorDto.getSerial());
+                decd.setIsDeleted(DeleteStatus.NOT_DELETED.getCode());
+                DeviceExtCabinetDoor queryDoor = deviceExtCabinetDoorDao.getDeviceExtCabinetDoorByMacAndDoor(decd);
+                if(Objects.nonNull(queryDoor)){
+                    deviceExtCabinetDoorDao.updateReasonIsNull(queryDoor);
+                    logger.info("update deviceExtCabinetDoor Enable reason is null，mac:{},doorId:{}", cabinetMac, deviceExtCabinetDoorDto.getSerial());
+                }
+
             }
 
             if (!sendResult) {

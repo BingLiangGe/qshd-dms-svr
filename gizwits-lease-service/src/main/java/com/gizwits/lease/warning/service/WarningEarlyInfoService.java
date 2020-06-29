@@ -75,20 +75,7 @@ public interface WarningEarlyInfoService extends IService<WarningEarlyInfo> {
 
     WarningEarlyInfo getCabinetResponsible(WarningEarlyBatteryMsgdto batteryMsgdto, OrderBase usingOrder, WarningEarlyInfo warningEarlyInfo);
 
-
     String sendToDingTalk(WarningEarlyInfo earlyInfo, WarningEarlyConfig earlyConfig, String parameter);
 
-
-
-    /**
-     * 拨打语音电话To阿里云
-     *
-     * @Author 胡剑波（Bruce）
-     * @Date  2020/5/7 20:39
-     * @Param [earlyInfo, calledNumber 被叫号码, warning 预警名称，如：电池温度过高]
-     * @return com.gizwits.lease.common.aliyun.AliyunPhoneCallNoticeResponse
-     **/
-    AliyunPhoneCallNoticeResponse callPhoneToAliyun(WarningEarlyInfo earlyInfo,
-                                                    String calledNumber, String warning);
 
 }

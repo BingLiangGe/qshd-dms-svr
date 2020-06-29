@@ -241,6 +241,7 @@ public class DeviceExtCabinetDoorServiceImpl extends ServiceImpl<DeviceExtCabine
             // 得到详细地址
             DeviceLaunchArea deviceLaunchArea = deviceLaunchAreaService.selectById(device.getLaunchAreaId());
             if (Objects.nonNull(deviceLaunchArea)) {
+                deviceLaunchArea.setName(device.getName());
                 dto.setDeviceLaunchArea(deviceLaunchArea);
             }
             // 得到柜子图片
