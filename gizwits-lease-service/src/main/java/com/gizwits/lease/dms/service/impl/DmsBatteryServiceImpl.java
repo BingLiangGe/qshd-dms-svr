@@ -195,6 +195,11 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         return jsonObject;
     }
 
+    /**
+     * Bd运营领取电池
+     * @param deviceDto
+     * @return
+     */
     @Override
     public boolean getBat(DeviceDto deviceDto) {
         /*if(deviceDto.getBarCode()!= null){
@@ -209,6 +214,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         }
         DmsUser dmsUser = dmsUserService.getCurrentUser();
         if (dmsUser.getId().equals(dmsBattery.getUserId())){
+               //待补电池
             if (BatteryStatus.OPERATOR.getCode().equals(dmsBattery.getStatus())){
                 LeaseException.throwSystemException(LeaseExceEnums.ALREADY_OWNED);
             }
@@ -224,6 +230,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         if(Objects.isNull(dmsBatchList)){
             LeaseException.throwSystemException(LeaseExceEnums.NO_DEPOT_OPERATION);
         }
+        //修改成已确认
         dmsBatchList.setOutStatus(OutStockStatus.CONFIRMED.getCode());
         dmsBatchList.setUtime(new Date());
 
@@ -268,6 +275,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         DmsBattery batteryForUpdate = new DmsBattery();
         batteryForUpdate.setSno(dmsBattery.getSno());
         batteryForUpdate.setUserId(dmsUser.getId());
+        //修改电池状态为待补电池
         batteryForUpdate.setStatus(BatteryStatus.OPERATOR.getCode());
         batteryForUpdate.setUtime(new Date());
         batteryForUpdate.setRemark(BatteryStatus.OPERATOR.getDesc());
@@ -488,6 +496,15 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         return  list;
     }
 
+    /**
+     * 首次入库
+     * @param dmsUser
+     * @param barcode
+     * @param falg
+     * @param batch
+     * @param dmsPlan
+     * @return
+     */
     public DmsBattery createDmsBattery(DmsUser dmsUser,String barcode,Boolean falg,String batch,DmsPlan dmsPlan){
         Date nowDate = new Date();
         DmsBattery dmsBattery = new DmsBattery();
@@ -497,6 +514,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         dmsBattery.setBarCode(barcode);
         //首次入库
         dmsBattery.setStatus(BatteryStatus.IN_WAREHOUSE.getCode());
+
         dmsBattery.setCity(dmsUser.getCity());
         dmsBattery.setProvince(dmsUser.getProvince());
         dmsBattery.setUtime(nowDate);
@@ -506,9 +524,9 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         dmsBattery.setSupplierId(dmsPlan.getSupplierId());
         dmsBattery.setSupplierName(dmsPlan.getSupplierName());
         DmsDepot dmsDepot = dmsDepotService.selectById(dmsUser.getDepotId());
-
-        //是否首次入库
+        //是否首次入库、如果是首次入库
         if(falg){
+            //电池来源设置成总仓录入
             dmsBattery.setSource(BatterySourceEnums.FACTORY_ENTRY.getCode());
             dmsBattery.setInitialTime(new Date());
             dmsBattery.setSupplierId(dmsPlan.getSupplierId());
@@ -522,6 +540,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
                 dmsBattery.setOperatorName(dmsDepot.getDepotAscription());
             }
         }else{
+            //分仓录入
             dmsBattery.setSource(BatterySourceEnums.WEB_TERMINAL_ENTRY.getCode());
         }
         insert(dmsBattery);
@@ -1464,6 +1483,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         redisService.cacheDmsBatch(key,num+1);
         String batch = bat + NumberUtil.threeNumber(num);
 
+        //计划
         DmsPlan dmsPlan = dmsPlanService.selectById(batteryDto.getPlanId());
         //判断首次入库计划数量是否小于实际首次入库数量
         if(batteryDto.getBraCodes().length > dmsPlan.getApprovalNum() ||
@@ -1477,9 +1497,11 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
             wrapper.eq("bar_code",barcode)
                     .eq("is_deleted",DeleteStatus.NOT_DELETED.getCode());
             DmsBattery dmsBattery = selectOne(wrapper);
+            //总仓管理员
             if(!userOperator.getTerminal().equals(TerminalEnums.WEB_ADMIN.getCode())){
                 failDesc = LeaseExceEnums.UNAUTHORIZED_OPERATION.getMessage();
             }else if(dmsBattery != null && !dmsBattery.getStatus().equals(BatteryStatus.UNKNOW.getCode())){
+                //已首次入库
                 failDesc = LeaseExceEnums.WAREHOUSING.getMessage();
             }else{
                 if(dmsBattery == null ){
@@ -1559,7 +1581,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
     }
 
     /**
-     *  总仓返修
+     * 总仓返修
      * @param batteryDto
      * @return
      */
@@ -1595,6 +1617,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
                 failDesc = LeaseExceEnums.NO_RECORD_RETURN_FROM_WAREHOUSE.getMessage();
             }else if(Objects.isNull(dmsBattery)){
                 failDesc = LeaseExceEnums.BATTERIES_DO_NOT_EXIS.getMessage();
+                //总仓管理员
             }else if(!userOperator.getTerminal().equals(TerminalEnums.WEB_ADMIN.getCode())){
                 failDesc = LeaseExceEnums.UNAUTHORIZED_OPERATION.getMessage();
             }
@@ -1604,8 +1627,8 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
 //            }
             else {
                 dmsBattery.setBatch(batch);
-                //总仓返修改变电池状态
-                dmsBattery.setStatus(BatteryStatus.REPAIR.getCode());
+                //总仓返修改变电池状态为入库
+                dmsBattery.setStatus(BatteryStatus.IN_WAREHOUSE.getCode());
 
                 dmsBattery.setUserId(dmsUserService.getCurrentUser().getId());
                 dmsBattery.setUtime(new Date());
@@ -1771,8 +1794,8 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
                     dmsBattery.setDepotId(userOperator.getDepotId());
                     dmsBattery.setUserId(null);
                     dmsBattery.setUtime(new Date());
-                    //设置电池状态为报修状态
-                    dmsBattery.setStatus(BatteryStatus.REPAIR.getCode());
+                    //设置电池状态为入库状态
+                    dmsBattery.setStatus(BatteryStatus.IN_WAREHOUSE.getCode());
                     falg = updateById(dmsBattery);
                 }
             }
@@ -1803,6 +1826,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
             dmsReceive.setPlanNum(batteryDto.getBraCodes().length);
             dmsReceive.setAtualNum(i);
             dmsReceive.setStatus(DmsRecevieStatus.CONFIRMED.getType());
+            //入库类型
             dmsReceive.setType(DmsReceiveType.SEPARATE_WAREHOUSES_RETURN_FACTORIES.getType());
             dmsReceive.setUserId(userOperator.getId());
             dmsReceive.setUserName(userOperator.getUsername());
@@ -2060,6 +2084,7 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
                 dmsBattery.setBatch(dmsBatchList.getBatch());
                 dmsBattery.setUserId(dmsUser.getId());
                 dmsBattery.setUtime(new Date());
+                //修改电池状态为入库
                 dmsBattery.setStatus(BatteryStatus.IN_WAREHOUSE.getCode());
                 updateById(dmsBattery);
 
@@ -2185,6 +2210,13 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         dmsBatchListService.insert(dmsBatchList);
     }
 
+    /**
+     * 总仓返修批量列表
+     * @param barcode
+     * @param batch
+     * @param initialTime
+     * @param depotId
+     */
     private void createTotalReworkDmsBatchList(String barcode,String batch ,Date initialTime, Integer depotId){
         DmsBatchList dmsBatchList = new DmsBatchList();
         dmsBatchList.setBarCode(barcode);
