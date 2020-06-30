@@ -211,6 +211,11 @@ public class DmsReturnServiceImpl extends ServiceImpl<DmsReturnMapper,DmsReturn>
         return PageUtil.buildPageData(pageable,receiveReturnDtos,receiveReturnDtos.size());
     }
 
+    /**
+     * 退货/回收
+     * @param returnDto
+     * @return
+     */
     @Override
     public boolean confirmReturn(ReturnDto returnDto) {
         boolean falg = false;
@@ -227,7 +232,10 @@ public class DmsReturnServiceImpl extends ServiceImpl<DmsReturnMapper,DmsReturn>
             DmsBattery dmsBattery = dmsBatteryService.selectOne(new EntityWrapper<DmsBattery>().eq("bar_code",dmsBatchList.getBarCode()));
             if(Objects.nonNull(dmsBattery)){
                 dmsBattery.setIsDeleted(IsTrueEnum.TRUE.getCode());
+                //退货状态
                 if(dmsBatchList.getType().equals(BatchListType.RETURN.getCode())){
+
+                    //修改电池状态为退货
                     dmsBattery.setStatus(BatteryStatus.RETURN_GOODS.getCode());
                     // 退货
                     // 如果已入库电池 添加电池日志log
@@ -241,6 +249,7 @@ public class DmsReturnServiceImpl extends ServiceImpl<DmsReturnMapper,DmsReturn>
                     map.put("batch",returnDto.getBatch());
                     batteryLogUtil.createBatteryLog(BatteryLogType.RETURN_GOODS.getCode(),map);
                 }else {
+                    //回收状态
                     dmsBattery.setStatus(BatteryStatus.RECOVERY.getCode());
                     // 回收 添加电池log
                     Map<String,Object> map = new HashMap<>();
