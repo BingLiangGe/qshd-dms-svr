@@ -128,6 +128,7 @@ public class DmsBdAppUserviceImpl extends ServiceImpl<DmsUserMapper, DmsUser> im
         if (!code.equals(msgCode) || "".equals(msgCode) || StringUtils.isBlank(msgCode)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_CODE_ERROR_OR_EXPIRE);
         }
+
         if (code.equals(msgCode)) {
             return true;
         }

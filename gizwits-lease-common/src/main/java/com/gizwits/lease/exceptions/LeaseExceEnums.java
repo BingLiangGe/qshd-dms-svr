@@ -66,6 +66,9 @@ public enum LeaseExceEnums {
 
     MOBILE_CODE_ERROR_OR_EXPIRE("1000024", "手机验证码错误或已失效"),
 
+    MOBILE_NOT_NULL("1000025", "手机号不能为空"),
+    MOBILE_NOT_ADD("1000026", "手机号未被添加到管理平台中"),
+
 
 
     //2XXXXXX device message
