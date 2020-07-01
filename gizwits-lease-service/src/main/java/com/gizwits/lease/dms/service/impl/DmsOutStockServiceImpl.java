@@ -68,7 +68,7 @@ public class DmsOutStockServiceImpl extends ServiceImpl<DmsOutStockMapper,DmsOut
 
     @Override
     public List<ScanBatteryResultDto> outSock(OutSockDto outSockDto) {
-        DmsUser userOperator = dmsUserService.getCurrentUser();
+        DmsUser userOperator = dmsUserService.getCurrentUser(); //当前用户
         String[] batchs = outSockDto.getBatchs();  //批次数组
         Integer type = outSockDto.getType();        //出库类型
         Integer receiving = outSockDto.getReceiving();//接收方
@@ -133,6 +133,7 @@ public class DmsOutStockServiceImpl extends ServiceImpl<DmsOutStockMapper,DmsOut
                 code = "BO";
             }
             String outbat = code+ DateUtil.getYer()+"-"+DateUtil.getMonth()+DateUtil.getDay();
+            //出库数量
             Integer outnum = redisService.getDmsBatch(outbat+depotId) == null ? 0:redisService.getDmsBatch(outbat+depotId);
             String outkey = outbat+depotId.toString();
             redisService.cacheDmsBatch(outkey,outnum+1);
@@ -213,6 +214,7 @@ public class DmsOutStockServiceImpl extends ServiceImpl<DmsOutStockMapper,DmsOut
                         //如果流转给运营人员 修改电池当前批次 等待领取修改电池状态
                         if(type.equals(OutStockType.OUTBOUND_OPERATION.getCode())){
                             dmsBattery.setBatch(batch);
+
                             dmsBatteryService.updateById(dmsBattery);
                         }else if (type.equals(OutStockType.RETURN_FROM_STORAGE.getCode())) {
                             if(dmsDepot.getDepotType().equals(0)){
@@ -228,8 +230,8 @@ public class DmsOutStockServiceImpl extends ServiceImpl<DmsOutStockMapper,DmsOut
                                 map.put("batch",dmsBatchList.getBatch());
                                 batteryLogUtil.createBatteryLog(BatteryLogType.RETURN_FACTORY.getCode(),map);
 
-                                dmsBattery.setStatus(BatteryStatus.RETURNED_FACTORY.getCode());
                                 //出库返厂 需要修改电池状态为已返厂
+                                dmsBattery.setStatus(BatteryStatus.RETURNED_FACTORY.getCode());
                                 dmsBattery.setBatch(batch);
                                 dmsBatteryService.updateById(dmsBattery);
                             }
@@ -303,8 +305,10 @@ public class DmsOutStockServiceImpl extends ServiceImpl<DmsOutStockMapper,DmsOut
                 }else{
                     if(result){
                         actualNumber = 0;
+                        //如果流转给运营人员 修改电池当前批次 等待领取修改电池状态
                         if(type.equals(OutStockType.OUTBOUND_OPERATION.getCode())){
                             batch = outbatch;
+
                             dmsBattery.setBatch(batch);
                             dmsBatteryService.updateById(dmsBattery);
                         }else if (type.equals(OutStockType.RETURN_FROM_STORAGE.getCode())) {
@@ -321,8 +325,8 @@ public class DmsOutStockServiceImpl extends ServiceImpl<DmsOutStockMapper,DmsOut
                                 map.put("batch",dmsBatchList.getBatch());
                                 batteryLogUtil.createBatteryLog(BatteryLogType.RETURN_FACTORY.getCode(),map);
 
-                                dmsBattery.setStatus(BatteryStatus.RETURNED_FACTORY.getCode());
                                 //出库返厂 需要修改电池状态为已返厂
+                                dmsBattery.setStatus(BatteryStatus.RETURNED_FACTORY.getCode());
                                 dmsBattery.setBatch(batch);
                                 dmsBatteryService.updateById(dmsBattery);
                             }

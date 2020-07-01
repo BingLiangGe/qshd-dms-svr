@@ -180,6 +180,10 @@ public class LeaseIntercepterConfig  extends WebMvcConfigurerAdapter{
         whiteAuthUri.add("/meituan/user/checkUserByOpenId");
         whiteAuthUri.add("/meituan/user/wxRegister");
 
+        //小程序验证码登录
+        whiteAuthUri.add("/dms/app/user/sendMsgCode");
+        whiteAuthUri.add("/dms/app/user/loginByMobileAndValidateCode");
+
         //教程问题相关
         whiteAuthUri.add("/app/courseRecord/getTopCourseRecord");
         whiteAuthUri.add("/app/courseRecord/list");
