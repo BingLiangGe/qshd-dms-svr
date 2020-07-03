@@ -2758,7 +2758,10 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         }
 
         //只查询utime>=2020-05-01的电池（申总提的）
-        wrapper.ge("utime", "2020-05-01");
+        wrapper.ge("utime", "2020-05-01")
+                .eq("is_cancellation", 1)
+                .eq("is_deleted", 0);
+
         Page<DmsBattery> page = new Page<>();
         BeanUtils.copyProperties(pageable, page);
         page = selectPage(page, wrapper);
@@ -2767,7 +2770,10 @@ public class DmsBatteryServiceImpl extends ServiceImpl<DmsBatteryMapper, DmsBatt
         // 总电池数
         int total = selectCount(new EntityWrapper<DmsBattery>()
                 .eq("user_id", userId)
-                .in("status", new Integer[]{BatteryStatus.OPERATOR.getCode(), BatteryStatus.RETURN_FACTORY.getCode()}));
+                .in("status", new Integer[]{BatteryStatus.OPERATOR.getCode(), BatteryStatus.RETURN_FACTORY.getCode()})
+                .eq("is_cancellation", 1)
+                .eq("is_deleted", 0)
+                .ge("utime", "2020-05-01"));
         myBatteryDto.setTotal(total);
 
         //
