@@ -148,8 +148,12 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
                 .eq("user_id",user.getId())
                 .eq("is_deleted", IsTrueEnum.FALSE.getCode())));
         // 获取我的电池数
-        tokenDto.setBatteryCount(dmsBatteryService.selectCount(new EntityWrapper<DmsBattery>().eq("user_id",user.getId())
-                .in("status", new Integer[]{BatteryStatus.OPERATOR.getCode(), BatteryStatus.RETURN_FACTORY.getCode()})));
+        tokenDto.setBatteryCount(dmsBatteryService.selectCount(new EntityWrapper<DmsBattery>()
+                .eq("user_id",user.getId())
+                .in("status", new Integer[]{BatteryStatus.OPERATOR.getCode(), BatteryStatus.RETURN_FACTORY.getCode()})
+                .eq("is_cancellation", 1)
+                .eq("is_deleted", 0)
+                .ge("utime", "2020-05-01")));
         return tokenDto;
     }
 
