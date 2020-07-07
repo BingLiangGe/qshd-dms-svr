@@ -219,6 +219,8 @@ public class BatteryLogUtil {
         barCode = map.get("barCode").toString(); // 电池条码
         cabinetSno =map.get("cabinet_sno").toString(); //柜子sno
         door = Integer.valueOf(map.get("door").toString()); //仓门号
+        String cabinetName = String.valueOf(map.get("cabinet_name"));
+        dmsBatteryLog.setCabinetName(cabinetName);
         dmsBatteryLog.setUserName(userName);
         dmsBatteryLog.setUserId(userId);
         dmsBatteryLog.setBarCode(barCode);
