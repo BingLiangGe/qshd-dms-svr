@@ -3108,6 +3108,8 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
                         dmsBatteryService.updateById(dmsBattery);
 
                         // DB投放电池成功添加电池日志
+                        Device device = deviceService.getDeviceInfoBySno(dmsRecord.getCabinetSno());
+
                         DmsUser user = dmsUserService.getCurrentUser();
                         Map<String,Object> map = new HashMap<>();
                         map.put("userName",user.getUsername());
@@ -3116,6 +3118,7 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
                         map.put("barCode",dmsBattery.getBarCode());
                         map.put("cabinet_sno",dmsRecord.getCabinetSno());
                         map.put("door",dmsRecord.getDoor());
+                        map.put("cabinet_name",device.getName());
                         batteryLogUtil.createBatteryLog(BatteryLogType.DB_PUT_IN.getCode(),map);
                     }
                 }
