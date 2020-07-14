@@ -296,7 +296,12 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
                     if (Objects.nonNull(warningEarlyConfig.getLockout())) {
                         if (warningEarlyConfig.getLockout().equals(1)) {
                             //加入缓存监控电池
-                            this.cacheWarningBattery(earlyInfo.getCabinetMac(),batteryMsgdto.getSn());
+                            // 电池条码不是ES开头（铁锂）
+                            String sn = batteryMsgdto.getSn();
+                            if(Objects.nonNull(sn) && !sn.startsWith("ES")){
+                                this.cacheWarningBattery(earlyInfo.getCabinetMac(), sn);
+                            }
+
                         }
                     }
                     String msgResult = "";
