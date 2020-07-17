@@ -231,7 +231,7 @@ public class DeviceExtCabinetDoorServiceImpl extends ServiceImpl<DeviceExtCabine
             //set 柜子仓门禁用原因
             if (dto.getDoorEnable() == 1) {
                 OperationRecord operationRecord = operationRecordService.selectOne(new EntityWrapper<OperationRecord>()
-                        .eq("sno", sno).eq("serial", door.getIndex()).orderBy("ctime", false).last("limit 1"));
+                        .eq("sno", sno).eq("serial", door.getIndex()).eq("type", OperationRecordType.PROHIBIT.getCode()).orderBy("ctime", false).last("limit 1"));
                 if (Objects.nonNull(operationRecord) && Objects.nonNull(operationRecord.getReason())) {
                     dto.setReason(operationRecord.getReason());
                 } else {
