@@ -169,7 +169,7 @@ spring:
       datasource:
                 type: com.alibaba.druid.pool.DruidDataSource
                 driverClassName: com.mysql.jdbc.Driver
-                url:  jdbc:mysql://rm-qshd-web-prod.mysql.rds.aliyuncs.com:3306/qshd_prod?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&useSSL=false
+                url:  jdbc:mysql://qgnvlrqyr4euykuo3nl2-rw4rm.rwlb.rds.aliyuncs.com:3306/qshd_prod?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&useSSL=false
                 username: web_qshd
                 password: qk48G$1jEW6z4uFu
                 sql-script-encoding: utf-8  #指定SQL scripts编码
