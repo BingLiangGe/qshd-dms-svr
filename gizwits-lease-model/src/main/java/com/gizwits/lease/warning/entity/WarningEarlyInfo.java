@@ -206,6 +206,21 @@ public class WarningEarlyInfo extends Model<WarningEarlyInfo> {
     @TableField("is_look")
     private Integer isLook;
 
+
+    /**
+     * 预警次数
+     */
+    @TableField("warning_count")
+    private Integer warningCount;
+
+    public Integer getWarningCount() {
+        return warningCount;
+    }
+
+    public void setWarningCount(Integer warningCount) {
+        this.warningCount = warningCount;
+    }
+
     public Integer getId() {
         return id;
     }
