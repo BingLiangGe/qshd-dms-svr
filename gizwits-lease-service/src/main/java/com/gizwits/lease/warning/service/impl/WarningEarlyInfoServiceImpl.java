@@ -261,46 +261,49 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
 
                 }
 
-                /**
-                 * 查询预警记录
-                 */
-                List<Integer> msgList = new ArrayList<>();
-                msgList.add(WarningMsgStatusEnums.PROCESSING_WAIT.getCode());
-                msgList.add(WarningMsgStatusEnums.PROCESSING_IN.getCode());
-                WarningEarlyInfo warningEarlyInfo = findWarningToDevice(batteryMsgdto.getSn(), batteryMsgdto.getParameter(), msgList);
-                if (!CommonUtil.isNullOrEmpty(warningEarlyInfo)) {
-                    log.warn("该设备{}已经有预警：{}，当前：{}", warningEarlyInfo.getSn(), warningEarlyInfo.getWarningName(), WarningMsgStatusEnums.get(warningEarlyInfo.getMsgStatus()).getDesc());
-                    warningEarlyInfo.setUtime(batteryMsgdto.getCtime());
-                    //warningEarlyInfo.setReportNumber(batteryMsgdto.getReportNumber());
+                if (!CommonUtil.isNullOrEmpty(warningEarlyConfig)) {
 
-                    Integer warningCount = warningEarlyInfo.getWarningCount();
-                    if(warningCount==null){
-                        warningCount = 1;
-                    }
-                    warningEarlyInfo.setWarningCount((warningCount.intValue()+1));
-                    updateById(warningEarlyInfo);
 
-                    //判断是否为高温预警
-                    if( WarningParameterEnums.check_error_CELL_TEMP.getCode().equals(batteryMsgdto.getParameter()) ||
-                            WarningParameterEnums.BATTERY_CELL_HIGHEST_AND_LOWEST_TEMP.getCode().equals(batteryMsgdto.getParameter()) ||
-                            WarningParameterEnums.BATTERY_CELL_HIGHEST_TEMP.getCode().equals(batteryMsgdto.getParameter()) ){
-                        //同一个高温预警工单最大可预警次数
-                        String maxTempWarningCount = SysConfigUtils.get(CommonSystemConfig.class).getMaxTempWarningCount();
-                        if( warningCount >= Integer.parseInt(maxTempWarningCount)){
-                            //预警次数已大于等于配置数、直接跳出
-                            log.info("###findWarningBatteryToDmsUser 电池预警通知  电池高温预警次数已大于等于配置数={}、直接跳出", maxTempWarningCount);
+                    /**
+                     * 查询预警记录
+                     */
+                    List<Integer> msgList = new ArrayList<>();
+                    msgList.add(WarningMsgStatusEnums.PROCESSING_WAIT.getCode());
+                    msgList.add(WarningMsgStatusEnums.PROCESSING_IN.getCode());
+                    WarningEarlyInfo warningEarlyInfo = findWarningToDevice(batteryMsgdto.getSn(), batteryMsgdto.getParameter(), msgList);
+                    if (!CommonUtil.isNullOrEmpty(warningEarlyInfo)) {
+                        log.warn("该设备{}已经有预警：{}，当前：{}", warningEarlyInfo.getSn(), warningEarlyInfo.getWarningName(), WarningMsgStatusEnums.get(warningEarlyInfo.getMsgStatus()).getDesc());
+                        warningEarlyInfo.setUtime(batteryMsgdto.getCtime());
+                        //warningEarlyInfo.setReportNumber(batteryMsgdto.getReportNumber());
+
+                        Integer warningCount = warningEarlyInfo.getWarningCount();
+                        if(warningCount==null){
+                            warningCount = 1;
+                        }
+                        warningEarlyInfo.setWarningCount((warningCount.intValue()+1));
+                        updateById(warningEarlyInfo);
+
+                        //判断是否为高温预警
+                        if( WarningParameterEnums.check_error_CELL_TEMP.getCode().equals(batteryMsgdto.getParameter()) ||
+                                WarningParameterEnums.BATTERY_CELL_HIGHEST_AND_LOWEST_TEMP.getCode().equals(batteryMsgdto.getParameter()) ||
+                                WarningParameterEnums.BATTERY_CELL_HIGHEST_TEMP.getCode().equals(batteryMsgdto.getParameter()) ){
+                            //同一个高温预警工单最大可预警次数
+                            String maxTempWarningCount = SysConfigUtils.get(CommonSystemConfig.class).getMaxTempWarningCount();
+                            if( warningCount >= Integer.parseInt(maxTempWarningCount)){
+                                //预警次数已大于等于配置数、直接跳出
+                                log.info("###findWarningBatteryToDmsUser 电池预警通知  电池高温预警次数已大于等于配置数={}、直接跳出", maxTempWarningCount);
+                                return 0;
+                            }
+                            isInsertWarningEarlyInfo = Boolean.FALSE;
+
+                        }else{
+                            //非高温预警的、如果存在未处理的工单、直接跳出
                             return 0;
                         }
-                        isInsertWarningEarlyInfo = Boolean.FALSE;
-
-                    }else{
-                        //非高温预警的、如果存在未处理的工单、直接跳出
-                        return 0;
                     }
-                }
 
 
-                if (!CommonUtil.isNullOrEmpty(warningEarlyConfig)) {
+
                     earlyInfo.setWarningName(warningEarlyConfig.getWarningName());//预警名称
                     earlyInfo.setWarningId(warningEarlyConfig.getId());//预警ID
                     earlyInfo.setCtime(batteryMsgdto.getCtime());//预警上报的时间，以记录时间为准
@@ -478,44 +481,48 @@ public class WarningEarlyInfoServiceImpl extends ServiceImpl<WarningEarlyInfoDao
 
                 }
 
-                /**
-                 * 查询预警记录
-                 **/
-                List<Integer> msgList = new ArrayList<>();
-                msgList.add(WarningMsgStatusEnums.PROCESSING_WAIT.getCode());
-                msgList.add(WarningMsgStatusEnums.PROCESSING_IN.getCode());
-                WarningEarlyInfo warningEarlyInfo = findWarningToDevice(batteryMsgdto.getSn(), batteryMsgdto.getParameter(), msgList);
-                if (!CommonUtil.isNullOrEmpty(warningEarlyInfo)) {
-                    log.warn("该设备{}已经有预警：{}，当前：{}", warningEarlyInfo.getSn(), warningEarlyInfo.getWarningName(), WarningMsgStatusEnums.get(warningEarlyInfo.getMsgStatus()).getDesc());
-                    warningEarlyInfo.setUtime(batteryMsgdto.getCtime());
-
-                    Integer warningCount = warningEarlyInfo.getWarningCount();
-                    if(warningCount==null){
-                        warningCount = 1;
-                    }
-                    warningEarlyInfo.setWarningCount((warningCount.intValue()+1));
-                    updateById(warningEarlyInfo);
-
-                    //判断是否为高温预警
-                    if( WarningParameterEnums.check_error_CELL_TEMP.getCode().equals(batteryMsgdto.getParameter()) ||
-                            WarningParameterEnums.BATTERY_CELL_HIGHEST_AND_LOWEST_TEMP.getCode().equals(batteryMsgdto.getParameter()) ||
-                            WarningParameterEnums.BATTERY_CELL_HIGHEST_TEMP.getCode().equals(batteryMsgdto.getParameter()) ){
-                        //同一个高温预警工单最大可预警次数
-                        String maxTempWarningCount = SysConfigUtils.get(CommonSystemConfig.class).getMaxTempWarningCount();
-                        if( warningCount >= Integer.parseInt(maxTempWarningCount)){
-                            //预警次数已大于等于配置数、直接跳出
-                            log.info("###findWarningBatteryGziwitsToDmsUser 机智云上报预警通知  电池高温预警次数已大于等于配置数={}、直接跳出", maxTempWarningCount);
-                            return;
-                        }
-                        isInsertWarningEarlyInfo = Boolean.FALSE;
-
-                    }else{
-                        //非高温预警的、如果存在未处理的工单、直接跳出
-                        return;
-                    }
-                }
 
                 if (!CommonUtil.isNullOrEmpty(warningEarlyConfig)) {
+
+
+                    /**
+                     * 查询预警记录
+                     **/
+                    List<Integer> msgList = new ArrayList<>();
+                    msgList.add(WarningMsgStatusEnums.PROCESSING_WAIT.getCode());
+                    msgList.add(WarningMsgStatusEnums.PROCESSING_IN.getCode());
+                    WarningEarlyInfo warningEarlyInfo = findWarningToDevice(batteryMsgdto.getSn(), batteryMsgdto.getParameter(), msgList);
+                    if (!CommonUtil.isNullOrEmpty(warningEarlyInfo)) {
+                        log.warn("该设备{}已经有预警：{}，当前：{}", warningEarlyInfo.getSn(), warningEarlyInfo.getWarningName(), WarningMsgStatusEnums.get(warningEarlyInfo.getMsgStatus()).getDesc());
+                        warningEarlyInfo.setUtime(batteryMsgdto.getCtime());
+
+                        Integer warningCount = warningEarlyInfo.getWarningCount();
+                        if(warningCount==null){
+                            warningCount = 1;
+                        }
+                        warningEarlyInfo.setWarningCount((warningCount.intValue()+1));
+                        updateById(warningEarlyInfo);
+
+                        //判断是否为高温预警
+                        if( WarningParameterEnums.check_error_CELL_TEMP.getCode().equals(batteryMsgdto.getParameter()) ||
+                                WarningParameterEnums.BATTERY_CELL_HIGHEST_AND_LOWEST_TEMP.getCode().equals(batteryMsgdto.getParameter()) ||
+                                WarningParameterEnums.BATTERY_CELL_HIGHEST_TEMP.getCode().equals(batteryMsgdto.getParameter()) ){
+                            //同一个高温预警工单最大可预警次数
+                            String maxTempWarningCount = SysConfigUtils.get(CommonSystemConfig.class).getMaxTempWarningCount();
+                            if( warningCount >= Integer.parseInt(maxTempWarningCount)){
+                                //预警次数已大于等于配置数、直接跳出
+                                log.info("###findWarningBatteryGziwitsToDmsUser 机智云上报预警通知  电池高温预警次数已大于等于配置数={}、直接跳出", maxTempWarningCount);
+                                return;
+                            }
+                            isInsertWarningEarlyInfo = Boolean.FALSE;
+
+                        }else{
+                            //非高温预警的、如果存在未处理的工单、直接跳出
+                            return;
+                        }
+                    }
+
+
                     earlyInfo.setWarningName(warningEarlyConfig.getWarningName());//预警名称
                     earlyInfo.setWarningId(warningEarlyConfig.getId());//预警ID
                     earlyInfo.setCtime(batteryMsgdto.getCtime());//预警上报的时间，以记录时间为准
