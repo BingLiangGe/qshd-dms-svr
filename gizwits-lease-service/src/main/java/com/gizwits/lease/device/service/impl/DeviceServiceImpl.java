@@ -2549,12 +2549,26 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
             LeaseException.throwSystemException(LeaseExceEnums.DEVICE_DONT_EXISTS);
         }
         boolean isNewCabinet = CabinetVersionUtils.isAndroidCabinet (device);
+
+        // 此处取整柜查询信息，DeviceExtCabinetDoor 信息不同步
+        BoliweiStateRParam boliweiStateRParam = deviceExtCabinetDoorService.getBoliweiStateRParam(device);
+        List<Door> doors1 = boliweiStateRParam.getDoors();
+        Integer doorEnable = 0;
+        Integer chargeEnable = 0;
+        for(Door door : doors1){
+            if(door.getIndex().intValue() == deviceDto.getDoor().intValue()){
+                doorEnable = door.getBanstat();
+                chargeEnable = door.getCharge();
+            }
+
+        }
         //判断柜子仓门是否禁用
-        DeviceExtCabinetDoor deviceExtCabinetDoor = deviceExtCabinetDoorService
-                .selectOne(new EntityWrapper<DeviceExtCabinetDoor>().eq("serial", deviceDto.getDoor())
-                        .eq("mac", device.getMac()));
+//        DeviceExtCabinetDoor deviceExtCabinetDoor = deviceExtCabinetDoorService
+//                .selectOne(new EntityWrapper<DeviceExtCabinetDoor>().eq("serial", deviceDto.getDoor())
+//                        .eq("mac", device.getMac()));
+
         //TODO 如果仓门是禁用状态发送指令到柜子启用该仓门
-        if (deviceExtCabinetDoor != null && deviceExtCabinetDoor.getDoorEnable().equals(DeviceCabinetDoorEnableStatus.DISABLE.getCode())) {
+        if (DeviceCabinetDoorEnableStatus.DISABLE.getCode().equals(doorEnable)) {
             Integer door = deviceDto.getDoor();
             DeviceExtCabinetDoorDto deviceExtCabinetDoorDto = new DeviceExtCabinetDoorDto();
             List<BoliweiCtrlDoorStateRParam.Doors> doors = new ArrayList<>();
@@ -2607,8 +2621,8 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
             }else{
                 sendResult = DeviceControlAPI.remoteControlRaw(SpecialProduct.BOLIWEI_CABINET_PK, deviceCabinet.getGizDid(), data,null);
                 logger.warn("dms小程序下发仓门启用：{}", isChargeDoorStatus);
-                boolean chargeEnable = deviceExtCabinetDoor.isChargeEnable();//false 充电功能开启；true 未开启  表里备注是反的
-                if(chargeEnable){
+//                boolean chargeEnable = deviceExtCabinetDoor.isChargeEnable();//false 充电功能开启；true 未开启  表里备注是反的
+                if(chargeEnable.intValue() == 0){ // 0 未充电  1 充电中
 //启用充电
                     CtrlDoorChargeParam chargeParam = new CtrlDoorChargeParam();
                     chargeParam.setCfg_type(BoliweiCtrlDoorStateRParamCfgType.CHARGE.getType());
