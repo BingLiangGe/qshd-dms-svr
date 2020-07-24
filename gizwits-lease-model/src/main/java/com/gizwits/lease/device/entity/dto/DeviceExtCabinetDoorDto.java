@@ -108,7 +108,7 @@ public class DeviceExtCabinetDoorDto {
 	 */
 	private List<DeviceImage> imgs;
 
-	private Boolean isEmpty;   //是否空仓  true 空仓，false 非空仓
+	private Boolean empty;   //是否空仓  true 空仓，false 非空仓
 
 	public String getCabinetSno() {
 		return cabinetSno;
@@ -295,10 +295,10 @@ public class DeviceExtCabinetDoorDto {
 	}
 
 	public Boolean getEmpty() {
-		return isEmpty;
+		return empty;
 	}
 
 	public void setEmpty(Boolean empty) {
-		isEmpty = empty;
+		this.empty = empty;
 	}
 }
