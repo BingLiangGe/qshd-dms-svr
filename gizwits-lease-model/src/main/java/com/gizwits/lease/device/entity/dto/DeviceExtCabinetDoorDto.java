@@ -13,7 +13,6 @@ import java.util.List;
  * @author Micheal.chen
  * @date 2018-10-25
  */
-@Data
 public class DeviceExtCabinetDoorDto {
 
 	/**
@@ -108,4 +107,198 @@ public class DeviceExtCabinetDoorDto {
 	 * 柜子图片url
 	 */
 	private List<DeviceImage> imgs;
+
+	private Boolean isEmpty;   //是否空仓  true 空仓，false 非空仓
+
+	public String getCabinetSno() {
+		return cabinetSno;
+	}
+
+	public void setCabinetSno(String cabinetSno) {
+		this.cabinetSno = cabinetSno;
+	}
+
+	public String getMac() {
+		return mac;
+	}
+
+	public void setMac(String mac) {
+		this.mac = mac;
+	}
+
+	public Integer getSerial() {
+		return serial;
+	}
+
+	public void setSerial(Integer serial) {
+		this.serial = serial;
+	}
+
+	public Integer getCtrlType() {
+		return ctrlType;
+	}
+
+	public void setCtrlType(Integer ctrlType) {
+		this.ctrlType = ctrlType;
+	}
+
+	public Integer getChargeCtrlType() {
+		return chargeCtrlType;
+	}
+
+	public void setChargeCtrlType(Integer chargeCtrlType) {
+		this.chargeCtrlType = chargeCtrlType;
+	}
+
+	public List<BoliweiCtrlDoorStateRParam.Doors> getDoors() {
+		return doors;
+	}
+
+	public void setDoors(List<BoliweiCtrlDoorStateRParam.Doors> doors) {
+		this.doors = doors;
+	}
+
+	public Integer getStatus() {
+		return status;
+	}
+
+	public void setStatus(Integer status) {
+		this.status = status;
+	}
+
+	public Integer getIsBatteryInside() {
+		return isBatteryInside;
+	}
+
+	public void setIsBatteryInside(Integer isBatteryInside) {
+		this.isBatteryInside = isBatteryInside;
+	}
+
+	public Integer getDoorLock() {
+		return doorLock;
+	}
+
+	public void setDoorLock(Integer doorLock) {
+		this.doorLock = doorLock;
+	}
+
+	public Integer getBatteryLock() {
+		return batteryLock;
+	}
+
+	public void setBatteryLock(Integer batteryLock) {
+		this.batteryLock = batteryLock;
+	}
+
+	public Integer getStrokeLock() {
+		return strokeLock;
+	}
+
+	public void setStrokeLock(Integer strokeLock) {
+		this.strokeLock = strokeLock;
+	}
+
+	public String getBarCode() {
+		return barCode;
+	}
+
+	public void setBarCode(String barCode) {
+		this.barCode = barCode;
+	}
+
+	public Integer getPower() {
+		return power;
+	}
+
+	public void setPower(Integer power) {
+		this.power = power;
+	}
+
+	public String getReason() {
+		return reason;
+	}
+
+	public void setReason(String reason) {
+		this.reason = reason;
+	}
+
+	public String getSno() {
+		return sno;
+	}
+
+	public void setSno(String sno) {
+		this.sno = sno;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public String getUserName() {
+		return userName;
+	}
+
+	public void setUserName(String userName) {
+		this.userName = userName;
+	}
+
+	public Integer getDoorEnable() {
+		return doorEnable;
+	}
+
+	public void setDoorEnable(Integer doorEnable) {
+		this.doorEnable = doorEnable;
+	}
+
+	public Integer getCharge() {
+		return charge;
+	}
+
+	public void setCharge(Integer charge) {
+		this.charge = charge;
+	}
+
+	public Integer getChargeEnable() {
+		return chargeEnable;
+	}
+
+	public void setChargeEnable(Integer chargeEnable) {
+		this.chargeEnable = chargeEnable;
+	}
+
+	public String getCabinet_door_version() {
+		return cabinet_door_version;
+	}
+
+	public void setCabinet_door_version(String cabinet_door_version) {
+		this.cabinet_door_version = cabinet_door_version;
+	}
+
+	public DeviceLaunchArea getDeviceLaunchArea() {
+		return deviceLaunchArea;
+	}
+
+	public void setDeviceLaunchArea(DeviceLaunchArea deviceLaunchArea) {
+		this.deviceLaunchArea = deviceLaunchArea;
+	}
+
+	public List<DeviceImage> getImgs() {
+		return imgs;
+	}
+
+	public void setImgs(List<DeviceImage> imgs) {
+		this.imgs = imgs;
+	}
+
+	public Boolean getEmpty() {
+		return isEmpty;
+	}
+
+	public void setEmpty(Boolean empty) {
+		isEmpty = empty;
+	}
 }
