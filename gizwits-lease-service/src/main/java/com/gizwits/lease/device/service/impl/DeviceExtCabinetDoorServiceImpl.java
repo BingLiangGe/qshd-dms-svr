@@ -250,7 +250,7 @@ public class DeviceExtCabinetDoorServiceImpl extends ServiceImpl<DeviceExtCabine
 
             String snStr = door.getSn();
             Boolean if_switch_close = door.getIf_switch_close();
-            if((Objects.nonNull(if_switch_close) && if_switch_close) || (snStr != null && !"".equals(snStr.trim())) ){
+            if((Objects.nonNull(if_switch_close) && if_switch_close) || (snStr != null && !"".equals(snStr.trim()) && !"null".equals(snStr.trim())) ){
                 dto.setEmpty(false);
             } else {
                 dto.setEmpty(true);
