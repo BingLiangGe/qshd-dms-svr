@@ -249,8 +249,8 @@ public class DeviceExtCabinetDoorServiceImpl extends ServiceImpl<DeviceExtCabine
             dto.setImgs(images);
 
             String snStr = door.getSn();
-
-            if(door.getIf_switch_close() || (snStr != null && !"".equals(snStr.trim())) ){
+            Boolean if_switch_close = door.getIf_switch_close();
+            if((Objects.nonNull(if_switch_close) && if_switch_close) || (snStr != null && !"".equals(snStr.trim())) ){
                 dto.setEmpty(false);
             } else {
                 dto.setEmpty(true);

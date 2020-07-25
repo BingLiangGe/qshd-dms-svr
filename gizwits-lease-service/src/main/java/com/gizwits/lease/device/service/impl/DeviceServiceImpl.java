@@ -3170,7 +3170,7 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
             doorDto.setVol(door.getVol());
 
             Boolean if_switch_close = door.getIf_switch_close();//1 表示行程开关关闭，0 行程开关打开
-            if(if_switch_close || door.getSn() != null){
+            if((Objects.nonNull(if_switch_close) && if_switch_close) || door.getSn() != null){
                 doorDto.setIsEmpty(false);
             } else {
                 doorDto.setIsEmpty(true);
