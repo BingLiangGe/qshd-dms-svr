@@ -37,4 +37,6 @@ public class DoorDto {
 
     //禁用原因
     private String reason;
+
+//    private Boolean isEmpty;   //是否空仓  true 空仓，false 非空仓
 }

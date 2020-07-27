@@ -247,6 +247,15 @@ public class DeviceExtCabinetDoorServiceImpl extends ServiceImpl<DeviceExtCabine
             // 得到柜子图片
             List<DeviceImage> images = deviceImageService.selectList(new EntityWrapper<DeviceImage>().eq("sno",device.getSno()));
             dto.setImgs(images);
+
+            String snStr = door.getSn();
+            Boolean if_switch_close = door.getIf_switch_close();
+            if((Objects.nonNull(if_switch_close) && if_switch_close) || (snStr != null && !"".equals(snStr.trim()) && !"null".equals(snStr.trim())) ){
+                dto.setEmpty(false);
+            } else {
+                dto.setEmpty(true);
+            }
+
             list.add(dto);
         }
         page.setRecords(list);
