@@ -10,6 +10,7 @@ import com.gizwits.lease.dms.user.entity.DmsUserBindCabinet;
 import com.gizwits.lease.station.dto.StationTokenDto;
 import com.gizwits.lease.user.dto.TokenDto;
 import com.gizwits.lease.user.dto.UserLoginDto;
+import com.gizwits.lease.user.dto.UserLoginDto2;
 
 import java.util.List;
 
@@ -47,7 +48,7 @@ public interface IDmsUserService extends IService<DmsUser> {
     /**
      * 用户登录
      */
-    TokenDto login(UserLoginDto userLoginDto);
+    TokenDto login(UserLoginDto2 userLoginDto);
 
 
     DmsUser getCurrentUser();

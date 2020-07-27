@@ -9,6 +9,7 @@ import com.gizwits.lease.dms.service.IDmsUserService;
 import com.gizwits.lease.station.dto.StationTokenDto;
 import com.gizwits.lease.user.dto.TokenDto;
 import com.gizwits.lease.user.dto.UserLoginDto;
+import com.gizwits.lease.user.dto.UserLoginDto2;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.slf4j.Logger;
@@ -41,7 +42,7 @@ public class DmsUserController extends BaseController {
     @ApiOperation(value = "用户登录", notes = "用户登录",consumes = "application/json")
     @RequestMapping(value = "/login",method = RequestMethod.POST)
     public @ResponseBody
-    ResponseObject<TokenDto> login(@RequestBody @Valid RequestObject<UserLoginDto> requestObject ){
+    ResponseObject<TokenDto> login(@RequestBody @Valid RequestObject<UserLoginDto2> requestObject ){
         return success(dmsUserSysService.login(requestObject.getData()));
     }
 

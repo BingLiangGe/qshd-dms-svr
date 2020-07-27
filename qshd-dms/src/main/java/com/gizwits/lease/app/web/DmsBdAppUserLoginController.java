@@ -5,8 +5,11 @@ import com.gizwits.boot.base.RequestObject;
 import com.gizwits.boot.base.ResponseObject;
 import com.gizwits.lease.dms.service.IDmsBdAppUservice;
 import com.gizwits.lease.dms.service.IDmsUserService;
+import com.gizwits.lease.exceptions.LeaseExceEnums;
+import com.gizwits.lease.exceptions.LeaseException;
 import com.gizwits.lease.user.dto.TokenDto;
 import com.gizwits.lease.user.dto.UserLoginDto;
+import com.gizwits.lease.user.dto.ValidateCodeDto;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import springfox.documentation.swagger2.annotations.EnableSwagger2;
 
 import javax.validation.Valid;
+import java.util.Objects;
 
 /**
  * @author geliangbin
@@ -31,10 +35,14 @@ public class DmsBdAppUserLoginController extends BaseController {
     @Autowired
     IDmsBdAppUservice dmsBdAppUservice;
 
+
     @ApiOperation(value = "发送短信验证码", notes = "发送短信验证码",consumes = "application/json")
     @RequestMapping(value = "/sendMsgCode",method = RequestMethod.POST)
-    public @ResponseBody
-    ResponseObject sendMsgCode(@RequestParam (value = "mobile",required = true) String mobile ) throws Exception {
+    public ResponseObject getContentByQuestionId(@RequestBody @Valid RequestObject<ValidateCodeDto> requestObject) throws Exception {
+        String mobile = requestObject.getData().getMobile();
+        if (Objects.isNull(mobile)) {
+            LeaseException.throwSystemException(LeaseExceEnums.PARAMS_ERROR);
+        }
         return success(dmsBdAppUservice.sendMsgCode(mobile));
     }
 

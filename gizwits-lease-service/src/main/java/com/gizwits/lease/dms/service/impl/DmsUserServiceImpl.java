@@ -10,6 +10,7 @@ import com.gizwits.boot.enums.DeleteStatus;
 import com.gizwits.boot.exceptions.SysExceptionEnum;
 import com.gizwits.boot.exceptions.SystemException;
 import com.gizwits.boot.utils.PasswordUtil;
+import com.gizwits.boot.utils.PhoneNumberUtil;
 import com.gizwits.boot.utils.SysConfigUtils;
 import com.gizwits.boot.utils.WebUtils;
 import com.gizwits.lease.config.CommonSystemConfig;
@@ -40,6 +41,7 @@ import com.gizwits.lease.redis.RedisService;
 import com.gizwits.lease.station.entity.StationUser;
 import com.gizwits.lease.user.dto.TokenDto;
 import com.gizwits.lease.user.dto.UserLoginDto;
+import com.gizwits.lease.user.dto.UserLoginDto2;
 import com.gizwits.lease.util.PageUtil;
 import com.gizwits.lease.util.WxUtil;
 import com.gizwits.lease.utils.TimeUtils;
@@ -457,31 +459,51 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 
 
     @Override
-    public TokenDto login(UserLoginDto userLoginDto) {
+    public TokenDto login(UserLoginDto2 userLoginDto) {
         String mobile = userLoginDto.getMobile();
+
+        if ("".equals(mobile) || mobile == null || StringUtils.isBlank(mobile)) {
+            LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NOT_NULL);
+        }
+        if (!PhoneNumberUtil.isPhone(mobile)) {
+            LeaseException.throwSystemException(LeaseExceEnums.MOBILE_ILLEGAL);
+        }
         logger.info("登录手机号：" + mobile);
         DmsUser user = getUserByMobile(mobile);
         if (Objects.isNull(user)) {
             LeaseException.throwSystemException(LeaseExceEnums.PHONE_NOT_REGISTER);
         }
-        logger.error("======="+userLoginDto.getPassword());
-        logger.error("======="+user.getPassword());
+        logger.error("=======" + userLoginDto.getCode());
+        logger.error("=======" + userLoginDto.getCode());
 
+        /*
         if (!PasswordUtil.verify(userLoginDto.getPassword(), user.getPassword())) {
             LeaseException.throwSystemException(LeaseExceEnums.PHONE_OR_PASSWORD_ERROR);
         }
-        if (user.getTerminal().equals(TerminalEnums.WEB.getCode()) && user.getTerminal().equals(TerminalEnums.WEB_ADMIN.getCode())){
-            throw new SystemException(SysExceptionEnum.NO_PRIVILEGE.getCode(), SysExceptionEnum.NO_PRIVILEGE.getMessage());
+        */
+        if ("".equals(mobile) || mobile == null || StringUtils.isBlank(mobile)) {
+            LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NOT_NULL);
+        }
+        if (!PhoneNumberUtil.isPhone(mobile)) {
+            LeaseException.throwSystemException(LeaseExceEnums.MOBILE_ILLEGAL);
+        }
+        String msgCode = redisService.getBindMessageCode(mobile);
+        String code = userLoginDto.getCode();
+        if (!code.equals(msgCode) || "".equals(msgCode) || StringUtils.isBlank(msgCode)) {
+            LeaseException.throwSystemException(LeaseExceEnums.MOBILE_CODE_ERROR_OR_EXPIRE);
         }
 
-        if(Objects.isNull(user.getOpenid())){
+        if (user.getTerminal().equals(TerminalEnums.WEB.getCode()) && user.getTerminal().equals(TerminalEnums.WEB_ADMIN.getCode())) {
+            throw new SystemException(SysExceptionEnum.NO_PRIVILEGE.getCode(), SysExceptionEnum.NO_PRIVILEGE.getMessage());
+        }
+        if (Objects.isNull(user.getOpenid())) {
             //根据登录传过来登录的code取用户openid然后绑定
             String appId = SysConfigUtils.get(CommonSystemConfig.class).getDBAppId();
             String appSecret = SysConfigUtils.get(CommonSystemConfig.class).getDBAppSecret();
             WXSessionKeyOpenidDto sessionKeyOpenidDto = WxUtil.getSessionKeyAndOpenidByCode(appId, appSecret, userLoginDto.getCode());
             String openid = sessionKeyOpenidDto.getOpenid();
             DmsUser stationUserByOpenid = getDmsUserByOpenid(openid);
-            if(Objects.isNull(stationUserByOpenid)){
+            if (Objects.isNull(stationUserByOpenid)) {
                 user.setOpenid(openid);
             }
         }
