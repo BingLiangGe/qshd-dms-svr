@@ -110,6 +110,13 @@ public class DeviceExtCabinetDoorDto {
 
 	private Boolean empty;   //是否空仓  true 空仓，false 非空仓
 
+	/**
+	 *最大电池压差
+	 */
+	private Integer volumeDiff;
+
+
+
 	public String getCabinetSno() {
 		return cabinetSno;
 	}
@@ -300,5 +307,13 @@ public class DeviceExtCabinetDoorDto {
 
 	public void setEmpty(Boolean empty) {
 		this.empty = empty;
+	}
+
+	public Integer getVolumeDiff() {
+		return volumeDiff;
+	}
+
+	public void setVolumeDiff(Integer volumeDiff) {
+		this.volumeDiff = volumeDiff;
 	}
 }

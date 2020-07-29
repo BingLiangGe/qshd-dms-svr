@@ -125,11 +125,14 @@ public class LeaseIntercepterConfig  extends WebMvcConfigurerAdapter{
         whiteAuthUri.add("/dms/device/cabinet/getCabinetLoginPasswordFinish");
 
 
+        //站点数据
+        // whiteAuthUri.add("/dms/app/cabinet/myCabinet");
+
         //2.0 的柜子请求白名单
         whiteAuthUri.add("/app/android/remoteCtrl");
         whiteAuthUri.add("/app/android/nettyInfo");
         
-	//dms 电池预警
+	   //dms 电池预警
         whiteAuthUri.add("/dms/batteryWarning/warningInfoMsgBattery");
         whiteAuthUri.add("/dms/batteryWarning/warningInfoMsgCabinet");
         whiteAuthUri.add("/dms/batteryWarning/warningInfoMsgAdd");

@@ -1,6 +1,10 @@
 package com.gizwits.lease.dms.device.dto;
 
 
+import com.gizwits.lease.boliwei.BoliweiStateRParam;
+
+import java.util.List;
+
 public class DmsUserBindCabinetDto {
     private Integer userId;
 
@@ -45,7 +49,6 @@ public class DmsUserBindCabinetDto {
      *最大电池压差
      */
     private Integer volumeDiff;
-
 
     public Integer getUserId() {
         return userId;

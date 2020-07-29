@@ -150,6 +150,7 @@ public class DeviceExtCabinetDoorServiceImpl extends ServiceImpl<DeviceExtCabine
             dto.setMac(device.getMac());
             dto.setSerial(door.getIndex());
             dto.setBarCode(sn);
+            dto.setVolumeDiff(door.getVolume_diff());
             dto.setIsBatteryInside(sn == null ? 0 : 1);
             //logger.warn("{}->door.isCharge_en=>{}==door>{}",door.getIndex(),door.getCharge_en(),new Gson().toJson(door));
             dto.setCtrlType(door.getBanstat());//DeviceCabinetDoorEnableStatus.java  0:启用 1 禁用

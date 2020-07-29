@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.service.impl.ServiceImpl;
 import com.gizwits.boot.dto.Pageable;
 import com.gizwits.boot.enums.DeleteStatus;
 import com.gizwits.lease.boliwei.BoliweiHeartAParam;
+import com.gizwits.lease.boliwei.BoliweiStateRParam;
 import com.gizwits.lease.device.dao.DeviceExtCabinetDoorDao;
 import com.gizwits.lease.device.entity.Device;
 import com.gizwits.lease.device.entity.DeviceExtCabinetDoor;
@@ -19,10 +20,12 @@ import com.gizwits.lease.enums.IsTrueEnum;
 import com.gizwits.lease.redis.RedisService;
 import com.gizwits.lease.util.SpecialProduct;
 import com.google.gson.JsonObject;
+import io.swagger.models.auth.In;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
@@ -130,14 +133,15 @@ public class DmsUserBindCabinetServiceImpl extends ServiceImpl<DmsUserBindCabine
         for(DmsUserBindCabinet dmsUserBindCabinet : list){
             DmsUserBindCabinetDto dmsUserBindCabinetDto = new DmsUserBindCabinetDto();
             JSONObject status = redisService.getDeviceCurrentStatus(SpecialProduct.BOLIWEI_CABINET_PK, dmsUserBindCabinet.getCabinetMac());
-            Integer volumeDiff = redisService.getDoors(dmsUserBindCabinet.getCabinetMac()).getInteger("volume_diff");
-
+            JSONObject jsonDoors = redisService.getDoors(dmsUserBindCabinet.getCabinetMac());
+            if(jsonDoors !=null){
+                BoliweiStateRParam.Door stateRParam = jsonDoors.toJavaObject(BoliweiStateRParam.Door.class);
+                dmsUserBindCabinetDto.setVolumeDiff(stateRParam.getVolume_diff());
+            }
             if (status != null) {
                 BoliweiHeartAParam heartAParam = status.toJavaObject(BoliweiHeartAParam.class);
                 dmsUserBindCabinetDto.setBatterys(heartAParam.getBat_sum());
                 dmsUserBindCabinetDto.setRepayAvail(heartAParam.getRemand_avail());
-                dmsUserBindCabinetDto.setVolumeDiff(volumeDiff);
-
             }
             dmsUserBindCabinetDto.setName(dmsUserBindCabinet.getCabinetName());
             Integer doorEnable = deviceExtCabinetDoorDao.selectCount(new EntityWrapper<DeviceExtCabinetDoor>().eq("door_enable",1)
