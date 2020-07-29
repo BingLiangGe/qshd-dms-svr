@@ -80,12 +80,12 @@ public class DmsBatteryController extends BaseController {
         return  success(deviceService.openCabinet(requestObject.getData()));
     }
 
-    @ApiImplicitParam(paramType = "header", name = Constants.TOKEN_HEADER_NAME)
-    @ApiOperation(value = "查看仓门是否禁用", notes = "查看仓门是否禁用", consumes = "application/json")
-    @PostMapping("/doorInspection")
-    public ResponseObject doorInspection(@RequestBody @Valid RequestObject<DeviceDto> requestObject) {
-        return  success(deviceService.doorInspection(requestObject.getData()));
-    }
+//    @ApiImplicitParam(paramType = "header", name = Constants.TOKEN_HEADER_NAME)
+//    @ApiOperation(value = "查看仓门是否禁用", notes = "查看仓门是否禁用", consumes = "application/json")
+//    @PostMapping("/doorInspection")
+//    public ResponseObject doorInspection(@RequestBody @Valid RequestObject<DeviceDto> requestObject) {
+//        return  success(deviceService.doorInspection(requestObject.getData()));
+//    }
 
     @ApiImplicitParam(paramType = "header", name = Constants.TOKEN_HEADER_NAME)
     @ApiOperation(value = "小程获取异常电池", notes = "柜子上报过来barCode为空的异常电池列表", consumes = "application/json")
