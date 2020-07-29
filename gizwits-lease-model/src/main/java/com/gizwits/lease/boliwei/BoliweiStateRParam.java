@@ -5,7 +5,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
-@Data
+
 public class BoliweiStateRParam {
 
 	//总电量，单位：kwh
@@ -22,7 +22,7 @@ public class BoliweiStateRParam {
 	//各柜门状态
 	private List<Door> doors;
 
-	@Data
+
 	public static class Door{
 		// 序号
 		private Integer index;
@@ -59,7 +59,191 @@ public class BoliweiStateRParam {
 		private Integer battery_lock;//电池锁状态    0=已锁上    1=已打开
 		private Integer stroke_lock;//行程开关锁状态  0=已锁上    1=已打开
 		private Integer door_lock;//单元仓门锁状态    0=已关上    1=已打开
-		private Integer volume_diff;//  电池压差 单位mV
+
+		/**
+		 * true 表示当前正常活跃状态  false 表示掉仓，或者仓门已挂
+		 */
+		private Boolean if_active;
+
+		/**
+		 * true 表示行程开关关闭  false 行程开关打开
+		 */
+		private Boolean if_switch_close;
+
+		public Integer getIndex() {
+			return index;
+		}
+
+		public void setIndex(Integer index) {
+			this.index = index;
+		}
+
+		public String getStatus() {
+			return status;
+		}
+
+		public void setStatus(String status) {
+			this.status = status;
+		}
+
+		public String getD_locker() {
+			return d_locker;
+		}
+
+		public void setD_locker(String d_locker) {
+			this.d_locker = d_locker;
+		}
+
+		public String getSn() {
+			return sn;
+		}
+
+		public void setSn(String sn) {
+			this.sn = sn;
+		}
+
+		public String getB_locker() {
+			return b_locker;
+		}
+
+		public void setB_locker(String b_locker) {
+			this.b_locker = b_locker;
+		}
+
+		public BigDecimal getVol() {
+			return vol;
+		}
+
+		public void setVol(BigDecimal vol) {
+			this.vol = vol;
+		}
+
+		public BigDecimal getCap() {
+			return cap;
+		}
+
+		public void setCap(BigDecimal cap) {
+			this.cap = cap;
+		}
+
+		public BigDecimal getEnergy_left() {
+			return energy_left;
+		}
+
+		public void setEnergy_left(BigDecimal energy_left) {
+			this.energy_left = energy_left;
+		}
+
+		public Integer getBanstat() {
+			return banstat;
+		}
+
+		public void setBanstat(Integer banstat) {
+			this.banstat = banstat;
+		}
+
+		public Integer getCharge() {
+			return charge;
+		}
+
+		public void setCharge(Integer charge) {
+			this.charge = charge;
+		}
+
+		public Integer getCharge_en() {
+			return charge_en;
+		}
+
+		public void setCharge_en(Integer charge_en) {
+			this.charge_en = charge_en;
+		}
+
+		public String getBox_ver() {
+			return box_ver;
+		}
+
+		public void setBox_ver(String box_ver) {
+			this.box_ver = box_ver;
+		}
+
+		public Integer getBattery_lock() {
+			return battery_lock;
+		}
+
+		public void setBattery_lock(Integer battery_lock) {
+			this.battery_lock = battery_lock;
+		}
+
+		public Integer getStroke_lock() {
+			return stroke_lock;
+		}
+
+		public void setStroke_lock(Integer stroke_lock) {
+			this.stroke_lock = stroke_lock;
+		}
+
+		public Integer getDoor_lock() {
+			return door_lock;
+		}
+
+		public void setDoor_lock(Integer door_lock) {
+			this.door_lock = door_lock;
+		}
+
+		public Boolean getIf_active() {
+			return if_active;
+		}
+
+		public void setIf_active(Boolean if_active) {
+			this.if_active = if_active;
+		}
+
+		public Boolean getIf_switch_close() {
+			return if_switch_close;
+		}
+
+		public void setIf_switch_close(Boolean if_switch_close) {
+			this.if_switch_close = if_switch_close;
+		}
 	}
 
+	public BigDecimal getEnergy() {
+		return energy;
+	}
+
+	public void setEnergy(BigDecimal energy) {
+		this.energy = energy;
+	}
+
+	public Integer getBorrow_avail() {
+		return borrow_avail;
+	}
+
+	public void setBorrow_avail(Integer borrow_avail) {
+		this.borrow_avail = borrow_avail;
+	}
+
+	public Integer getRepay_avail() {
+		return repay_avail;
+	}
+
+	public void setRepay_avail(Integer repay_avail) {
+		this.repay_avail = repay_avail;
+	}
+
+	public String getStatus() {
+		return status;
+	}
+
+	public void setStatus(String status) {
+		this.status = status;
+	}
+
+	public List<Door> getDoors() {
+		return doors;
+	}
+
+	public void setDoors(List<Door> doors) {
+		this.doors = doors;
+	}
 }
