@@ -18,6 +18,7 @@ import com.gizwits.lease.dms.user.entity.DmsUserBindCabinet;
 import com.gizwits.lease.enums.IsTrueEnum;
 import com.gizwits.lease.redis.RedisService;
 import com.gizwits.lease.util.SpecialProduct;
+import com.google.gson.JsonObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -129,10 +130,14 @@ public class DmsUserBindCabinetServiceImpl extends ServiceImpl<DmsUserBindCabine
         for(DmsUserBindCabinet dmsUserBindCabinet : list){
             DmsUserBindCabinetDto dmsUserBindCabinetDto = new DmsUserBindCabinetDto();
             JSONObject status = redisService.getDeviceCurrentStatus(SpecialProduct.BOLIWEI_CABINET_PK, dmsUserBindCabinet.getCabinetMac());
+            Integer volumeDiff = redisService.getDoors(dmsUserBindCabinet.getCabinetMac()).getInteger("volume_diff");
+
             if (status != null) {
                 BoliweiHeartAParam heartAParam = status.toJavaObject(BoliweiHeartAParam.class);
                 dmsUserBindCabinetDto.setBatterys(heartAParam.getBat_sum());
                 dmsUserBindCabinetDto.setRepayAvail(heartAParam.getRemand_avail());
+                dmsUserBindCabinetDto.setVolumeDiff(volumeDiff);
+
             }
             dmsUserBindCabinetDto.setName(dmsUserBindCabinet.getCabinetName());
             Integer doorEnable = deviceExtCabinetDoorDao.selectCount(new EntityWrapper<DeviceExtCabinetDoor>().eq("door_enable",1)

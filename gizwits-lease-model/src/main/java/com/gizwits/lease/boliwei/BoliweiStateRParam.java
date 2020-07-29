@@ -59,6 +59,7 @@ public class BoliweiStateRParam {
 		private Integer battery_lock;//电池锁状态    0=已锁上    1=已打开
 		private Integer stroke_lock;//行程开关锁状态  0=已锁上    1=已打开
 		private Integer door_lock;//单元仓门锁状态    0=已关上    1=已打开
+		private Integer volume_diff;//  电池压差 单位mV
 	}
 
 }
