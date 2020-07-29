@@ -59,6 +59,12 @@ public class BoliweiStateRParam {
 		private Integer battery_lock;//电池锁状态    0=已锁上    1=已打开
 		private Integer stroke_lock;//行程开关锁状态  0=已锁上    1=已打开
 		private Integer door_lock;//单元仓门锁状态    0=已关上    1=已打开
+		/**
+		 * 电池压差 单位mV
+		 */
+		private Integer volume_diff;
+
+
 
 		/**
 		 * true 表示当前正常活跃状态  false 表示掉仓，或者仓门已挂
@@ -204,6 +210,14 @@ public class BoliweiStateRParam {
 
 		public void setIf_switch_close(Boolean if_switch_close) {
 			this.if_switch_close = if_switch_close;
+		}
+
+		public Integer getVolume_diff() {
+			return volume_diff;
+		}
+
+		public void setVolume_diff(Integer volume_diff) {
+			this.volume_diff = volume_diff;
 		}
 	}
 
