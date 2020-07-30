@@ -54,5 +54,12 @@ public class DmsUserController extends BaseController {
         return success(tokenDto);
     }
 
+    @ApiOperation(value = "用户解除绑定", notes = "用户解除绑定",consumes = "application/json")
+    @RequestMapping(value = "/login/unbind",method = RequestMethod.POST)
+    public @ResponseBody
+    ResponseObject<Object> unbind(@RequestBody @Valid RequestObject<UserLoginDto2> requestObject ){
+        return success(dmsUserSysService.unbind(requestObject.getData()));
+    }
+
 }
 
