@@ -361,12 +361,12 @@ public interface DeviceService extends IService<Device> {
      */
     DeviceDto openCabinet (DeviceDto deviceDto);
 
-    /**
-     * 查看仓门是否禁用
-     * @param deviceDto
-     * @return
-     */
-    DeviceDto doorInspection(DeviceDto deviceDto);
+//    /**
+//     * 查看仓门是否禁用
+//     * @param deviceDto
+//     * @return
+//     */
+//    DeviceDto doorInspection(DeviceDto deviceDto);
 
     /**
      *  运维人员放入电池到柜子里面和从柜子里面取出电池

@@ -2762,8 +2762,8 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
         return deviceDto;
     }
 
-    @Override
-    public DeviceDto doorInspection(DeviceDto deviceDto) {
+//    @Override
+    public DeviceDto doorInspection(DeviceDto deviceDto, Integer banstat) {
         if(deviceDto.getSno() == null){
             LeaseException.throwSystemException(LeaseExceEnums.SNO_EMPTY);
         }
@@ -2783,11 +2783,10 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
         DeviceDto backDevice = new DeviceDto();
         Boolean falg = false;
         String reason = "";
-        if(deviceExtCabinetDoor != null && DeviceCabinetDoorEnableStatus.DISABLE.getCode().equals(deviceExtCabinetDoor.getDoorEnable())){
+        if(DeviceCabinetDoorEnableStatus.DISABLE.getCode().equals(banstat)){
             OperationRecord operationRecord = operationRecordService.selectOne(new EntityWrapper<OperationRecord>()
-                    .eq("mac",deviceExtCabinetDoor.getMac())
-                    .eq("serial",deviceExtCabinetDoor.getSerial())
-                    .groupBy("serial").orderBy("id").last("limit 1"));
+                    .eq("sno", deviceDto.getSno()).eq("serial", deviceDto.getDoor()).eq("type", OperationRecordType.PROHIBIT.getCode()).orderBy("ctime", false).last("limit 1"));
+
             if(Objects.nonNull(operationRecord)){
                 falg = true;
                 reason = operationRecord.getReason();
@@ -3172,7 +3171,7 @@ public class DeviceServiceImpl extends ServiceImpl<DeviceDao, Device> implements
             DeviceDto dd = new DeviceDto();
             dd.setSno(device.getSno());
             dd.setDoor(door.getIndex());
-            dd = doorInspection(dd);
+            dd = doorInspection(dd, door.getBanstat());
             if(dd.getFalg()){
                 doorDto.setFalg(dd.getFalg());
                 doorDto.setReason(dd.getReason());
