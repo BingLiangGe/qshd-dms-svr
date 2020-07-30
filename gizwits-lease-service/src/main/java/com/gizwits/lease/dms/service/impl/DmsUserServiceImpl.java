@@ -524,6 +524,18 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         return dmsUser;
     }
 
+
+    /**
+     * 根据手机号查询
+     * @param mobile
+     * @return
+     */
+    DmsUser getDmsUserByMobile(String mobile){
+        DmsUser dmsUser = selectOne(new EntityWrapper<DmsUser>().eq("mobile", mobile).eq("is_deleted", DeleteStatus.NOT_DELETED.getCode()));
+        return dmsUser;
+    }
+
+
     @Override
     public TokenDto loginByOpenid(String code) {
         String appId = SysConfigUtils.get(CommonSystemConfig.class).getDBAppId();
@@ -571,5 +583,23 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         return PageUtil.buildPageData(pageable,list,list.size());
     }
 
+    @Override
+    public Object unbind(UserLoginDto2 userLoginDto) {
+        //根据登录传过来登录的code取用户openid然后绑定
+        String mobile = userLoginDto.getMobile();
+        DmsUser user = getUserByMobile(mobile);
+        if (Objects.isNull(user)) {
+            LeaseException.throwSystemException(LeaseExceEnums.PHONE_NOT_REGISTER);
+        }
+        String appId = SysConfigUtils.get(CommonSystemConfig.class).getDBAppId();
+        String appSecret = SysConfigUtils.get(CommonSystemConfig.class).getDBAppSecret();
+        WXSessionKeyOpenidDto sessionKeyOpenidDto = WxUtil.getSessionKeyAndOpenidByCode(appId, appSecret, userLoginDto.getCode());
+        String openid = sessionKeyOpenidDto.getOpenid();
 
+        DmsUser stationUserByOpenid = getDmsUserByMobile(mobile);
+        if (Objects.nonNull(stationUserByOpenid) || Objects.isNull(stationUserByOpenid)) {
+            user.setOpenid(null);
+        }
+        return true;
+    }
 }

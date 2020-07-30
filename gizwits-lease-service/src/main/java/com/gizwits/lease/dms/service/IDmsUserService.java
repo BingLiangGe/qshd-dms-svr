@@ -92,4 +92,10 @@ public interface IDmsUserService extends IService<DmsUser> {
     Page<DmsDBUserDto> getDBList(Pageable<DmsDBUserDto> pageable);
 
 
+    /**
+     * BD小程序解除绑定
+     * @param data
+     * @return
+     */
+    Object unbind(UserLoginDto2 data);
 }

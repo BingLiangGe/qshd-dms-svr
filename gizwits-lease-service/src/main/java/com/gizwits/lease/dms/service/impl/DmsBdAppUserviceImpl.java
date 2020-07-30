@@ -51,7 +51,6 @@ public class DmsBdAppUserviceImpl extends ServiceImpl<DmsUserMapper, DmsUser> im
     @Override
     public Boolean sendMsgCode(String mobile) {
 
-
         if (mobile == null || "".equals(mobile) || StringUtils.isBlank(mobile)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NOT_NULL);
         }
@@ -61,8 +60,9 @@ public class DmsBdAppUserviceImpl extends ServiceImpl<DmsUserMapper, DmsUser> im
         }
 
         DmsUser user = dmsUserService.getUserByMobile(mobile);
-        if (user.getMobile() == null) {
-            LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NOT_ADD);
+
+        if(Objects.isNull(user)){
+            LeaseException.throwSystemException(LeaseExceEnums.USER_DONT_EXISTS);
         }
 
         int code = ValidateCodeUtil.getRandomNumber(100000, 999999);
