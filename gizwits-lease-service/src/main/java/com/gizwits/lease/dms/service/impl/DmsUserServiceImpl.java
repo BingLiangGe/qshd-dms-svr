@@ -488,8 +488,8 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_ILLEGAL);
         }
         String msgCode = redisService.getBindMessageCode(mobile);
-        String code = userLoginDto.getCode();
-        if (!code.equals(msgCode) || "".equals(msgCode) || StringUtils.isBlank(msgCode)) {
+        String mobileCode = userLoginDto.getMobileCode();
+        if (!mobileCode.equals(msgCode) || "".equals(msgCode) || StringUtils.isBlank(msgCode)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_CODE_ERROR_OR_EXPIRE);
         }
 

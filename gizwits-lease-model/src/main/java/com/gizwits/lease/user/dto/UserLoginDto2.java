@@ -17,6 +17,9 @@ public class UserLoginDto2 implements Serializable{
     /** 登录的code，后端取openid */
     private String code;
 
+    /**手机验证码code*/
+    private String mobileCode;
+
     public String getOpenid() {
         return openid;
     }
@@ -35,5 +38,13 @@ public class UserLoginDto2 implements Serializable{
 
     public void setCode(String code) {
         this.code = code;
+    }
+
+    public String getMobileCode() {
+        return mobileCode;
+    }
+
+    public void setMobileCode(String mobileCode) {
+        this.mobileCode = mobileCode;
     }
 }
