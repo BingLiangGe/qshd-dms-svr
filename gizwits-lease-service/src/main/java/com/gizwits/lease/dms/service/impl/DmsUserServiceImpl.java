@@ -591,13 +591,9 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         if (Objects.isNull(user)) {
             LeaseException.throwSystemException(LeaseExceEnums.PHONE_NOT_REGISTER);
         }
-        String appId = SysConfigUtils.get(CommonSystemConfig.class).getDBAppId();
-        String appSecret = SysConfigUtils.get(CommonSystemConfig.class).getDBAppSecret();
-        WXSessionKeyOpenidDto sessionKeyOpenidDto = WxUtil.getSessionKeyAndOpenidByCode(appId, appSecret, userLoginDto.getCode());
-        String openid = sessionKeyOpenidDto.getOpenid();
 
         DmsUser stationUserByOpenid = getDmsUserByMobile(mobile);
-        if (Objects.nonNull(stationUserByOpenid) || Objects.isNull(stationUserByOpenid)) {
+        if (Objects.nonNull(stationUserByOpenid.getOpenid())) {
             user.setOpenid(null);
         }
         return true;
