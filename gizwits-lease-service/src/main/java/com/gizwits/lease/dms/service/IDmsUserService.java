@@ -48,7 +48,7 @@ public interface IDmsUserService extends IService<DmsUser> {
     /**
      * 用户登录
      */
-    TokenDto login(UserLoginDto2 userLoginDto);
+    TokenDto login(UserLoginDto userLoginDto);
 
 
     DmsUser getCurrentUser();
@@ -98,4 +98,11 @@ public interface IDmsUserService extends IService<DmsUser> {
      * @return
      */
     Object unbind(UserLoginDto2 data);
+
+    /**
+     * 根据手机号与验证码进行登录
+     * @param userLoginDto
+     * @return
+     */
+    TokenDto loginByMobileAndCode(UserLoginDto2 userLoginDto);
 }
