@@ -118,7 +118,7 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 
     @Override
     public DmsUser getUserByUserName(String userName) {
-        DmsUser user = selectOne(new EntityWrapper<DmsUser>().eq("username", userName).eq("is_deleted",DeleteStatus.NOT_DELETED.getCode()));
+        DmsUser user = selectOne(new EntityWrapper<DmsUser>().eq("username", userName).eq("is_deleted", DeleteStatus.NOT_DELETED.getCode()));
         return user;
     }
 
@@ -140,18 +140,18 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         tokenDto.setDmsUser(user);
         // 站点集合
         List<DmsUserBindCabinet> list = userBindCabinetService.selectList(new EntityWrapper<DmsUserBindCabinet>()
-                .eq("user_id",user.getId())
-                .eq("is_deleted",IsTrueEnum.FALSE.getCode()));
+                .eq("user_id", user.getId())
+                .eq("is_deleted", IsTrueEnum.FALSE.getCode()));
 //        tokenDto.setList(list);
         tokenDto.setType(UserActivateStatus.ADOPT.getCode());
 
         // 获取我的站点数
         tokenDto.setCabinetCount(userBindCabinetService.selectCount(new EntityWrapper<DmsUserBindCabinet>()
-                .eq("user_id",user.getId())
+                .eq("user_id", user.getId())
                 .eq("is_deleted", IsTrueEnum.FALSE.getCode())));
         // 获取我的电池数
         tokenDto.setBatteryCount(dmsBatteryService.selectCount(new EntityWrapper<DmsBattery>()
-                .eq("user_id",user.getId())
+                .eq("user_id", user.getId())
                 .in("status", new Integer[]{BatteryStatus.OPERATOR.getCode(), BatteryStatus.RETURN_FACTORY.getCode()})
                 .eq("is_cancellation", 1)
                 .eq("is_deleted", 0)
@@ -162,32 +162,32 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 
     @Override
     public Page<DmsUser> page(Pageable<UserForQueryDto> pageable) {
-        UserForQueryDto  queryDto = pageable.getQuery();
+        UserForQueryDto queryDto = pageable.getQuery();
         if (pageable.getCurrent() < 1) {
             queryDto.setCurrentPage(1);
         }
         queryDto.setPagesize(pageable.getSize());
-        Page<DmsUser> selectPage = new Page<>(pageable.getCurrent(),pageable.getSize());
-        EntityWrapper<DmsUser>  userEntityWrapper = new EntityWrapper<>();
-        if (Objects.nonNull(queryDto.getUserId())){
-            userEntityWrapper.eq("id",queryDto.getUserId());
+        Page<DmsUser> selectPage = new Page<>(pageable.getCurrent(), pageable.getSize());
+        EntityWrapper<DmsUser> userEntityWrapper = new EntityWrapper<>();
+        if (Objects.nonNull(queryDto.getUserId())) {
+            userEntityWrapper.eq("id", queryDto.getUserId());
         }
-        if (Objects.nonNull(queryDto.getUserName())){
-            userEntityWrapper.eq("username",queryDto.getUserName());
+        if (Objects.nonNull(queryDto.getUserName())) {
+            userEntityWrapper.eq("username", queryDto.getUserName());
         }
-        if (Objects.nonNull(queryDto.getMobile())){
-            userEntityWrapper.eq("mobile",queryDto.getMobile());
-        }
-
-        if (Objects.nonNull(queryDto.getStartTime())){
-            userEntityWrapper.gt("ctime",queryDto.getStartTime());
+        if (Objects.nonNull(queryDto.getMobile())) {
+            userEntityWrapper.eq("mobile", queryDto.getMobile());
         }
 
-        if (Objects.nonNull(queryDto.getEndTime())){
-            userEntityWrapper.lt("ctime",queryDto.getEndTime());
+        if (Objects.nonNull(queryDto.getStartTime())) {
+            userEntityWrapper.gt("ctime", queryDto.getStartTime());
+        }
+
+        if (Objects.nonNull(queryDto.getEndTime())) {
+            userEntityWrapper.lt("ctime", queryDto.getEndTime());
         }
         userEntityWrapper.orderBy("ctime", false);
-        Page<DmsUser> userPage= selectPage(selectPage,userEntityWrapper);
+        Page<DmsUser> userPage = selectPage(selectPage, userEntityWrapper);
         userPage.setSize(pageable.getSize());
         userPage.setTotal(userPage.getTotal());
 
@@ -199,19 +199,19 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
     public boolean registeredUser(UserForRegisterDto userForRegisterDto) {
         boolean flag = false;
 
-           if (StringUtils.isEmpty(userForRegisterDto.getUserName())){
-               LeaseException.throwSystemException(LeaseExceEnums.USERNAME_NULL);
-           }else if (StringUtils.isEmpty(userForRegisterDto.getMobile())){
-               LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NULL);
-            }else if (StringUtils.isEmpty(userForRegisterDto.getPassword())){
-               LeaseException.throwSystemException(LeaseExceEnums.PASSWORD_NULL);
-            }
+        if (StringUtils.isEmpty(userForRegisterDto.getUserName())) {
+            LeaseException.throwSystemException(LeaseExceEnums.USERNAME_NULL);
+        } else if (StringUtils.isEmpty(userForRegisterDto.getMobile())) {
+            LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NULL);
+        } else if (StringUtils.isEmpty(userForRegisterDto.getPassword())) {
+            LeaseException.throwSystemException(LeaseExceEnums.PASSWORD_NULL);
+        }
 
-            DmsUser dmsUser  = getUserByMobile(userForRegisterDto.getMobile());
-            if (Objects.nonNull(dmsUser)){
-                if (dmsUser.getMobile().equals(userForRegisterDto.getMobile())){
-                        LeaseException.throwSystemException(LeaseExceEnums.MOBILE_REPEATE);
-                    }
+        DmsUser dmsUser = getUserByMobile(userForRegisterDto.getMobile());
+        if (Objects.nonNull(dmsUser)) {
+            if (dmsUser.getMobile().equals(userForRegisterDto.getMobile())) {
+                LeaseException.throwSystemException(LeaseExceEnums.MOBILE_REPEATE);
+            }
 
 //                if (dmsUser.getTerminal().equals(userForRegisterDto.getTerminal())){
 //                    if (dmsUser.getUsername().equals(userForRegisterDto.getUserName())){
@@ -225,35 +225,34 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 //                    updateById(dmsUser);
 //                }
 
-            }
+        }
 
 
-
-            dmsUser = new DmsUser();
-            dmsUser.setMobile(userForRegisterDto.getMobile());
-            dmsUser.setUsername(userForRegisterDto.getUserName());
-            dmsUser.setPassword(PasswordUtil.generate(userForRegisterDto.getPassword()));
-            dmsUser.setTerminal(userForRegisterDto.getTerminal());
-            dmsUser.setCity(userForRegisterDto.getCountry());
-            dmsUser.setProvince(userForRegisterDto.getProvince());
-            dmsUser.setCity(userForRegisterDto.getCity());
-            dmsUser.setCtime(new Date());
-            dmsUser.setUtime(new Date());
-            dmsUser.setType(userForRegisterDto.getType());
-            dmsUser.setAgentOrOperatorId(userForRegisterDto.getAgentOrOperatorId());
-            if(userForRegisterDto.getDepotId() != null){
-                dmsUser.setDepotId(userForRegisterDto.getDepotId());
-            }
-            flag = insert(dmsUser);
+        dmsUser = new DmsUser();
+        dmsUser.setMobile(userForRegisterDto.getMobile());
+        dmsUser.setUsername(userForRegisterDto.getUserName());
+        dmsUser.setPassword(PasswordUtil.generate(userForRegisterDto.getPassword()));
+        dmsUser.setTerminal(userForRegisterDto.getTerminal());
+        dmsUser.setCity(userForRegisterDto.getCountry());
+        dmsUser.setProvince(userForRegisterDto.getProvince());
+        dmsUser.setCity(userForRegisterDto.getCity());
+        dmsUser.setCtime(new Date());
+        dmsUser.setUtime(new Date());
+        dmsUser.setType(userForRegisterDto.getType());
+        dmsUser.setAgentOrOperatorId(userForRegisterDto.getAgentOrOperatorId());
+        if (userForRegisterDto.getDepotId() != null) {
+            dmsUser.setDepotId(userForRegisterDto.getDepotId());
+        }
+        flag = insert(dmsUser);
 //&&!StringUtils.isEmpty(userForRegisterDto.getCabinetSno())
 //          for(String str : userForRegisterDto.getCabinetSnos()){
-              if (flag && userForRegisterDto.getCabinetSnos().length > 0){
-                  cabinetBinding(userForRegisterDto.getCabinetSnos(),dmsUser);
-              }
+        if (flag && userForRegisterDto.getCabinetSnos().length > 0) {
+            cabinetBinding(userForRegisterDto.getCabinetSnos(), dmsUser);
+        }
 //          }
 
 
-            return  flag;
+        return flag;
 
 
     }
@@ -261,23 +260,23 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
     @Override
     public boolean deleteUser(UserForRegisterDto userForRegisterDto) {
         boolean flag = false;
-        if (Objects.isNull(userForRegisterDto)){
+        if (Objects.isNull(userForRegisterDto)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NULL);
-            if (Objects.isNull(userForRegisterDto.getMobile())){
+            if (Objects.isNull(userForRegisterDto.getMobile())) {
                 LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NULL);
             }
         }
 
         DmsUser user = getUserByMobile(userForRegisterDto.getMobile());
-        if (Objects.isNull(user)){
+        if (Objects.isNull(user)) {
             LeaseException.throwSystemException(LeaseExceEnums.USER_DONT_EXISTS);
         }
         user.setIsDeleted(DeleteStatus.DELETED.getCode());
-        flag =   updateById(user);
-        if (flag){
+        flag = updateById(user);
+        if (flag) {
             userBindCabinetService.unBindCabinetByUserId(user.getId());
             String dmsUserToken = redisService.getUserIdToken(user.getId());
-            if(Objects.nonNull(dmsUserToken)){
+            if (Objects.nonNull(dmsUserToken)) {
                 redisService.deleteDmsAppUser(dmsUserToken);
             }
         }
@@ -286,20 +285,20 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 
     @Override
     public boolean modifyUserPassWord(UserForRegisterDto userForRegisterDto) {
-        if (StringUtils.isEmpty(userForRegisterDto.getMobile())){
+        if (StringUtils.isEmpty(userForRegisterDto.getMobile())) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NULL);
         }
         EntityWrapper<DmsUser> userWrapper = new EntityWrapper<>();
-        userWrapper.eq("mobile",userForRegisterDto.getMobile())
-                .eq("is_deleted",DeleteStatus.NOT_DELETED.getCode());
+        userWrapper.eq("mobile", userForRegisterDto.getMobile())
+                .eq("is_deleted", DeleteStatus.NOT_DELETED.getCode());
         DmsUser user = selectOne(userWrapper);
-        if (Objects.isNull(user)){
+        if (Objects.isNull(user)) {
             LeaseException.throwSystemException(LeaseExceEnums.USER_DONT_EXISTS);
         }
 
         user.setPassword(PasswordUtil.generate(userForRegisterDto.getPassword()));
         boolean flag = updateById(user);
-        if (flag){
+        if (flag) {
             updateDmsUserToken(user);
         }
 
@@ -321,20 +320,20 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         //TODO 删除原来绑定站点
         //获取已绑定站点
         List<DmsUserBindCabinet> list = userBindCabinetService.selectList(new EntityWrapper<DmsUserBindCabinet>()
-                .eq("user_id",userBindCabinetDto.getUser_id())
-                .eq("is_deleted",0));
-        for(DmsUserBindCabinet dmsUserBindCabinet : list){
+                .eq("user_id", userBindCabinetDto.getUser_id())
+                .eq("is_deleted", 0));
+        for (DmsUserBindCabinet dmsUserBindCabinet : list) {
             dmsUserBindCabinet.setIsDeleted(IsTrueEnum.TRUE.getCode());
             userBindCabinetService.updateById(dmsUserBindCabinet);
             flag = true;
         }
-        for(String cabinetSno : userBindCabinetDto.getCabinetSnos()){
+        for (String cabinetSno : userBindCabinetDto.getCabinetSnos()) {
             Device cabinetDevice = cabinetDeviceService.getCabinetDeviceByCabinetSno(cabinetSno);
             if (Objects.isNull(cabinetDevice)) {
                 LeaseException.throwSystemException(LeaseExceEnums.DEVICE_DONT_EXISTS);
             }
             DeviceLaunchArea launchArea = deviceLaunchAreaService.selectById(cabinetDevice.getLaunchAreaId());
-            if(Objects.isNull(launchArea)){
+            if (Objects.isNull(launchArea)) {
                 LeaseException.throwSystemException(LeaseExceEnums.DEVICE_WITHOUT_LAUNCH_AREA);
             }
             DmsUserBindCabinet userBindCabinet = userBindCabinetService.getUserBindCabinetRecordByCabinetSno(cabinetSno);
@@ -347,7 +346,7 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
                         userBindCabinet.setIsDeleted(DeleteStatus.DELETED.getCode());
                         userBindCabinet.setUtime(new Date());
                         flag = userBindCabinetService.updateById(userBindCabinet);
-                    }else{
+                    } else {
 //                        LeaseException.throwSystemException(LeaseExceEnums.CABINET_BIND_BY_USER_REPEAT);
                         continue;
                     }
@@ -366,8 +365,8 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
                 bindCabinet.setArea(launchArea.getArea());
                 flag = userBindCabinetService.insert(bindCabinet);
                 //如果变动绑定  往device表标识 负责人
-                if(flag){
-                    Device device = deviceService.selectOne(new EntityWrapper<Device>().eq("mac",bindCabinet.getCabinetMac()));
+                if (flag) {
+                    Device device = deviceService.selectOne(new EntityWrapper<Device>().eq("mac", bindCabinet.getCabinetMac()));
                     device.setPersonLable(bindCabinet.getUserName());
                     deviceService.selectById(device);
                 }
@@ -383,7 +382,6 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         }
 
 
-
         return flag;
 
     }
@@ -396,13 +394,13 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 //        }
 
 //        Page<DmsUserBindCabinet> pageSelect = new Page<>(pageable.getCurrent(),pageable.getSize());
-        EntityWrapper<DmsUserBindCabinet>  userBindCabinetEntityWrapper = new EntityWrapper<>();
-        if (Objects.nonNull(queryDto.getUser_id())){
-            userBindCabinetEntityWrapper.eq("user_id",queryDto.getUser_id());
-            userBindCabinetEntityWrapper.eq("is_deleted",DeleteStatus.NOT_DELETED.getCode());
+        EntityWrapper<DmsUserBindCabinet> userBindCabinetEntityWrapper = new EntityWrapper<>();
+        if (Objects.nonNull(queryDto.getUser_id())) {
+            userBindCabinetEntityWrapper.eq("user_id", queryDto.getUser_id());
+            userBindCabinetEntityWrapper.eq("is_deleted", DeleteStatus.NOT_DELETED.getCode());
         }
 
-        List<DmsUserBindCabinet> userbindCabinetRecordPage= userBindCabinetService.selectList(userBindCabinetEntityWrapper);
+        List<DmsUserBindCabinet> userbindCabinetRecordPage = userBindCabinetService.selectList(userBindCabinetEntityWrapper);
 //        userbindCabinetRecordPage.setSize(pageable.getSize());
 //        userbindCabinetRecordPage.setTotal(userbindCabinetRecordPage.getSize());
 
@@ -413,11 +411,11 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
     public DmsUserDto details(DmsUser dmsUser) {
         DmsUser user = selectById(dmsUser);
         user.setPassword(PasswordUtil.generate(user.getPassword()));
-        if(Objects.isNull(user)){
+        if (Objects.isNull(user)) {
             LeaseException.throwSystemException(LeaseExceEnums.USER_DONT_EXISTS);
         }
         List<DmsUserBindCabinet> list = userBindCabinetService.selectList(new EntityWrapper<DmsUserBindCabinet>()
-                .eq("user_id",user.getId()).eq("is_deleted",IsTrueEnum.FALSE.getCode()));
+                .eq("user_id", user.getId()).eq("is_deleted", IsTrueEnum.FALSE.getCode()));
         DmsUserDto userDto = new DmsUserDto();
         // 0 代理商 1 运营商
 //        if(user.getType() == 0){
@@ -428,7 +426,7 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 //            userDto.setMerchantName(operator.getName());
 //        }
         //实体copy值
-        BeanUtils.copyProperties(user,userDto);
+        BeanUtils.copyProperties(user, userDto);
         userDto.setDmsUserBindCabinets(list);
         return userDto;
 
@@ -437,19 +435,19 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
     @Override
     public Boolean saveUser(UserForRegisterDto userForRegisterDto) {
         DmsUser dmsUser = new DmsUser();
-        BeanUtils.copyProperties(userForRegisterDto,dmsUser);
+        BeanUtils.copyProperties(userForRegisterDto, dmsUser);
         dmsUser.setUsername(userForRegisterDto.getUserName());
-        if(!dmsUser.getPassword().equals("") && dmsUser.getPassword() != null){
+        if (!dmsUser.getPassword().equals("") && dmsUser.getPassword() != null) {
             dmsUser.setPassword(PasswordUtil.generate(dmsUser.getPassword()));
         }
         Boolean falg = updateById(dmsUser);
-        if(falg && userForRegisterDto.getCabinetSnos().length > 0){
-            falg = cabinetBinding(userForRegisterDto.getCabinetSnos(),dmsUser);
+        if (falg && userForRegisterDto.getCabinetSnos().length > 0) {
+            falg = cabinetBinding(userForRegisterDto.getCabinetSnos(), dmsUser);
         }
         return falg;
     }
 
-    public Boolean cabinetBinding(String[] cabinetSnos,DmsUser dmsUser){
+    public Boolean cabinetBinding(String[] cabinetSnos, DmsUser dmsUser) {
         UserBindCabinetDto userBindCabinetDto = new UserBindCabinetDto();
         userBindCabinetDto.setBindCabinet(true);
         userBindCabinetDto.setCabinetSnos(cabinetSnos);
@@ -457,9 +455,44 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         return userBindOrUnBindCabinet(userBindCabinetDto);
     }
 
+    public TokenDto login(UserLoginDto userLoginDto) {
+
+        String mobile = userLoginDto.getMobile();
+        logger.info("登录手机号：" + mobile);
+        DmsUser user = getUserByMobile(mobile);
+        if (Objects.isNull(user)) {
+            LeaseException.throwSystemException(LeaseExceEnums.PHONE_NOT_REGISTER);
+        }
+        logger.error("======="+userLoginDto.getPassword());
+        logger.error("======="+user.getPassword());
+
+        if (!PasswordUtil.verify(userLoginDto.getPassword(), user.getPassword())) {
+            LeaseException.throwSystemException(LeaseExceEnums.PHONE_OR_PASSWORD_ERROR);
+        }
+        if (user.getTerminal().equals(TerminalEnums.WEB.getCode()) && user.getTerminal().equals(TerminalEnums.WEB_ADMIN.getCode())){
+            throw new SystemException(SysExceptionEnum.NO_PRIVILEGE.getCode(), SysExceptionEnum.NO_PRIVILEGE.getMessage());
+        }
+
+        if(Objects.isNull(user.getOpenid())){
+            //根据登录传过来登录的code取用户openid然后绑定
+            String appId = SysConfigUtils.get(CommonSystemConfig.class).getDBAppId();
+            String appSecret = SysConfigUtils.get(CommonSystemConfig.class).getDBAppSecret();
+            WXSessionKeyOpenidDto sessionKeyOpenidDto = WxUtil.getSessionKeyAndOpenidByCode(appId, appSecret, userLoginDto.getCode());
+            String openid = sessionKeyOpenidDto.getOpenid();
+            DmsUser stationUserByOpenid = getDmsUserByOpenid(openid);
+            if(Objects.isNull(stationUserByOpenid)){
+                user.setOpenid(openid);
+            }
+        }
+        Date nowDate = new Date();
+        user.setLastLoginTime(nowDate);
+        user.setUtime(nowDate);
+        user.updateById();
+        return updateDmsUserToken(user);
+    }
 
     @Override
-    public TokenDto login(UserLoginDto2 userLoginDto) {
+    public TokenDto loginByMobileAndCode(UserLoginDto2 userLoginDto) {
         String mobile = userLoginDto.getMobile();
 
         if ("".equals(mobile) || mobile == null || StringUtils.isBlank(mobile)) {
@@ -516,10 +549,11 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 
     /**
      * 根据openid查询
+     *
      * @param openid
      * @return
      */
-    DmsUser getDmsUserByOpenid(String openid){
+    DmsUser getDmsUserByOpenid(String openid) {
         DmsUser dmsUser = selectOne(new EntityWrapper<DmsUser>().eq("openid", openid).eq("is_deleted", DeleteStatus.NOT_DELETED.getCode()));
         return dmsUser;
     }
@@ -527,10 +561,11 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
 
     /**
      * 根据手机号查询
+     *
      * @param mobile
      * @return
      */
-    DmsUser getDmsUserByMobile(String mobile){
+    DmsUser getDmsUserByMobile(String mobile) {
         DmsUser dmsUser = selectOne(new EntityWrapper<DmsUser>().eq("mobile", mobile).eq("is_deleted", DeleteStatus.NOT_DELETED.getCode()));
         return dmsUser;
     }
@@ -544,25 +579,25 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         String openid = sessionKeyOpenidDto.getOpenid();
         TokenDto tokenDto = new TokenDto();
         //判断openid是否为空，为空跳登录
-        if(Objects.isNull(openid)){
+        if (Objects.isNull(openid)) {
             tokenDto.setType(UserActivateStatus.LOGIN.getCode());
             return tokenDto;
         }
         //查询用户,为空跳登录
         DmsUser dmsUser = getDmsUserByOpenid(openid);
-        if(Objects.isNull(dmsUser)){
+        if (Objects.isNull(dmsUser)) {
             tokenDto.setType(UserActivateStatus.LOGIN.getCode());
             return tokenDto;
         }
         //判断最后一次登录时间是否为null，是 跳登录页面
         Date lastLoginTime = dmsUser.getLastLoginTime();
-        if(Objects.isNull(lastLoginTime)){
+        if (Objects.isNull(lastLoginTime)) {
             tokenDto.setType(UserActivateStatus.LOGIN.getCode());
             return tokenDto;
         }
         //判断是否距离上次登录大于15天，是 跳登录页面
-        int dayDiff = TimeUtils.dayDiff2(lastLoginTime,new Date());
-        if(dayDiff > LOGIN_INTERVAL){
+        int dayDiff = TimeUtils.dayDiff2(lastLoginTime, new Date());
+        if (dayDiff > LOGIN_INTERVAL) {
             tokenDto.setType(UserActivateStatus.LOGIN.getCode());
             return tokenDto;
         }
@@ -580,7 +615,7 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
     public Page<DmsDBUserDto> getDBList(Pageable<DmsDBUserDto> pageable) {
         DmsDBUserDto dmsDBUserDto = pageable.getQuery();
         List<DmsDBUserDto> list = dmsUserSysDao.getDBList(dmsDBUserDto);
-        return PageUtil.buildPageData(pageable,list,list.size());
+        return PageUtil.buildPageData(pageable, list, list.size());
     }
 
     @Override

@@ -42,8 +42,15 @@ public class DmsUserController extends BaseController {
     @ApiOperation(value = "用户登录", notes = "用户登录",consumes = "application/json")
     @RequestMapping(value = "/login",method = RequestMethod.POST)
     public @ResponseBody
-    ResponseObject<TokenDto> login(@RequestBody @Valid RequestObject<UserLoginDto2> requestObject ){
+    ResponseObject<TokenDto> login(@RequestBody @Valid RequestObject<UserLoginDto> requestObject ){
         return success(dmsUserSysService.login(requestObject.getData()));
+    }
+
+    @ApiOperation(value = "根据手机号与验证码进行登录", notes = "根据手机号与验证码进行登录",consumes = "application/json")
+    @RequestMapping(value = "/loginByMobileAndCode",method = RequestMethod.POST)
+    public @ResponseBody
+    ResponseObject<TokenDto> loginByMobileAndCode(@RequestBody @Valid RequestObject<UserLoginDto2> requestObject ){
+        return success(dmsUserSysService.loginByMobileAndCode(requestObject.getData()));
     }
 
     @ApiOperation(value = "用户根据openid登录", notes = "用户根据openid登录",consumes = "application/json")

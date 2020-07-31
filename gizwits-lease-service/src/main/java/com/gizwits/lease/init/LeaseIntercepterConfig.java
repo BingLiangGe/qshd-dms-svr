@@ -118,6 +118,7 @@ public class LeaseIntercepterConfig  extends WebMvcConfigurerAdapter{
         whiteAuthUri.add("//get");
         whiteAuthUri.add("/dms/app/user/login");
         whiteAuthUri.add("/dms/app/user/login/auto");
+        whiteAuthUri.add("/dms/app/user/loginByMobileAndCode");
 
         whiteAuthUri.add("/dms/app/user/login/unbind");
 
