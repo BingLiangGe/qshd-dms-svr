@@ -36,6 +36,15 @@ public class DeviceExtCabinetDoorQueryDto {
 
     private List<String> ids;
 
+    /**
+     * 电池压差 单位mV
+     */
+    private Integer volumeDiff;
+
+    /**是否突变*/
+    private Boolean ifSuddenChange;
+
+
     public String getSno() {
         return sno;
     }
@@ -114,5 +123,21 @@ public class DeviceExtCabinetDoorQueryDto {
 
     public void setChargeEnable(Integer chargeEnable) {
         this.chargeEnable = chargeEnable;
+    }
+
+    public Integer getVolumeDiff() {
+        return volumeDiff;
+    }
+
+    public void setVolumeDiff(Integer volumeDiff) {
+        this.volumeDiff = volumeDiff;
+    }
+
+    public Boolean getIfSuddenChange() {
+        return ifSuddenChange;
+    }
+
+    public void setIfSuddenChange(Boolean ifSuddenChange) {
+        this.ifSuddenChange = ifSuddenChange;
     }
 }

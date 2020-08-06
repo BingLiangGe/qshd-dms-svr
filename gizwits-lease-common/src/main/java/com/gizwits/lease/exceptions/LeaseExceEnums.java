@@ -64,6 +64,7 @@ public enum LeaseExceEnums {
     USER_NOT_BIND_WEIXIN("1000026", "用户未绑定微信"),
     FILE_UPLOAD_FAILED("1000027","文件上传失败"),
 
+
     MOBILE_CODE_ERROR_OR_EXPIRE("1000024", "手机验证码错误或已失效"),
 
     MOBILE_NOT_NULL("1000025", "手机号不能为空"),
