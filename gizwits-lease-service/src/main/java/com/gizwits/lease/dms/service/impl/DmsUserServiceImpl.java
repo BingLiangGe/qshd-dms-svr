@@ -498,9 +498,11 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         if ("".equals(mobile) || mobile == null || StringUtils.isBlank(mobile)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NOT_NULL);
         }
+        /*
         if (!PhoneNumberUtil.isPhone(mobile)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_ILLEGAL);
         }
+        */
         logger.info("登录手机号：" + mobile);
         DmsUser user = getUserByMobile(mobile);
         if (Objects.isNull(user)) {
@@ -517,9 +519,11 @@ public class DmsUserServiceImpl extends ServiceImpl<DmsUserMapper, DmsUser> impl
         if ("".equals(mobile) || mobile == null || StringUtils.isBlank(mobile)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NOT_NULL);
         }
+        /*
         if (!PhoneNumberUtil.isPhone(mobile)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_ILLEGAL);
-        }
+        }*/
+
         String msgCode = redisService.getBindMessageCode(mobile);
         String mobileCode = userLoginDto.getMobileCode();
         if (!mobileCode.equals(msgCode) || "".equals(msgCode) || StringUtils.isBlank(msgCode)) {
