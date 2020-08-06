@@ -55,9 +55,10 @@ public class DmsBdAppUserviceImpl extends ServiceImpl<DmsUserMapper, DmsUser> im
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_NOT_NULL);
         }
 
-        if (!PhoneNumberUtil.isPhone(mobile)) {
+       /* if (!PhoneNumberUtil.isPhone(mobile)) {
             LeaseException.throwSystemException(LeaseExceEnums.MOBILE_ILLEGAL);
         }
+       */
 
         DmsUser user = dmsUserService.getUserByMobile(mobile);
 
