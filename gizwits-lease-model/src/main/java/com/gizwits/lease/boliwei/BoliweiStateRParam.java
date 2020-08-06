@@ -64,8 +64,6 @@ public class BoliweiStateRParam {
 		 */
 		private Integer volume_diff;
 
-
-
 		/**
 		 * true 表示当前正常活跃状态  false 表示掉仓，或者仓门已挂
 		 */
@@ -75,6 +73,11 @@ public class BoliweiStateRParam {
 		 * true 表示行程开关关闭  false 行程开关打开
 		 */
 		private Boolean if_switch_close;
+
+		/**
+		 * true因为接解硬件仓门突变、有电池到无电池情况
+		 */
+		private Boolean if_sudden_change;
 
 		public Integer getIndex() {
 			return index;
@@ -218,6 +221,14 @@ public class BoliweiStateRParam {
 
 		public void setVolume_diff(Integer volume_diff) {
 			this.volume_diff = volume_diff;
+		}
+
+		public Boolean getIf_sudden_change() {
+			return if_sudden_change;
+		}
+
+		public void setIf_sudden_change(Boolean if_sudden_change) {
+			this.if_sudden_change = if_sudden_change;
 		}
 	}
 

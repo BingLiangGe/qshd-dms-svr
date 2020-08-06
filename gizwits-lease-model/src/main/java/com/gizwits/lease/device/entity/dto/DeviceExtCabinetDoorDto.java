@@ -115,6 +115,8 @@ public class DeviceExtCabinetDoorDto {
 	 */
 	private Integer volumeDiff;
 
+	/**是否突变*/
+	private Boolean ifSuddenChange;
 
 
 	public String getCabinetSno() {
@@ -315,5 +317,13 @@ public class DeviceExtCabinetDoorDto {
 
 	public void setVolumeDiff(Integer volumeDiff) {
 		this.volumeDiff = volumeDiff;
+	}
+
+	public Boolean getIfSuddenChange() {
+		return ifSuddenChange;
+	}
+
+	public void setIfSuddenChange(Boolean ifSuddenChange) {
+		this.ifSuddenChange = ifSuddenChange;
 	}
 }
