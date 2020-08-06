@@ -7,7 +7,6 @@ import com.gizwits.boot.base.ResponseObject;
 import com.gizwits.boot.dto.Pageable;
 import com.gizwits.lease.device.entity.dto.DeviceExtCabinetDoorQueryDto;
 import com.gizwits.lease.device.service.DeviceExtCabinetDoorService;
-import com.gizwits.lease.dms.device.dto.BatteryForQueryDto;
 import com.gizwits.lease.dms.device.dto.DmsUserBindCabinetDto;
 import com.gizwits.lease.dms.service.IDmsUserBindCabinetService;
 import io.swagger.annotations.Api;

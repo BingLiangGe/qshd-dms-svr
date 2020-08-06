@@ -150,7 +150,8 @@ public class DeviceExtCabinetDoorServiceImpl extends ServiceImpl<DeviceExtCabine
             dto.setMac(device.getMac());
             dto.setSerial(door.getIndex());
             dto.setBarCode(sn);
-            dto.setVolumeDiff(door.getVolume_diff());
+
+
             dto.setIsBatteryInside(sn == null ? 0 : 1);
             //logger.warn("{}->door.isCharge_en=>{}==door>{}",door.getIndex(),door.getCharge_en(),new Gson().toJson(door));
             dto.setCtrlType(door.getBanstat());//DeviceCabinetDoorEnableStatus.java  0:启用 1 禁用
@@ -189,8 +190,14 @@ public class DeviceExtCabinetDoorServiceImpl extends ServiceImpl<DeviceExtCabine
                     }
                     dto.setCtrlType(ctrlType);//DeviceCabinetDoorEnableStatus.java  0:启用 1 禁用
                     dto.setDoorEnable(ctrlType);
+                    //柜门查询添压差与是否突变
+                    JSONObject jsonDoors = redisService.getDoors(device.getMac());
+                    if(jsonDoors !=null){
+                        BoliweiStateRParam.Door stateRParam = jsonDoors.toJavaObject(BoliweiStateRParam.Door.class);
+                        dto.setVolumeDiff(stateRParam.getVolume_diff());
+                        dto.setIfSuddenChange(door.getIf_sudden_change());
+                    }
                 }
-
             }
             System.out.println("doors="+JSONObject.toJSONString(door));
             dto.setPower(door.getEnergy_left() == null ? null : door.getEnergy_left().intValue());
@@ -845,6 +852,7 @@ public class DeviceExtCabinetDoorServiceImpl extends ServiceImpl<DeviceExtCabine
 //logger.info ("更新站点:{}柜门:{}快照电池信息:{} 的结果:{}",cabinetDoor.getName(),cabinetDoor.getSerial (),cabinetDoor.getBarSn (),result);
         return result;
     }
+
 
     private boolean isGetFromCache(int timeMillis, JSONObject doorsJson) {
         if (null == doorsJson) {
